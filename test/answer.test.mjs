@@ -12,6 +12,7 @@ import {
   pickFollowUpType,
   pickLinkType,
   pickReopenTransition,
+  refusedView,
   sentIssueId,
 } from '../src/logic/answer.js';
 
@@ -199,4 +200,12 @@ test('sentIssueId: only Jira numeric ids from the screen pass (My confirmations,
   for (const bad of [undefined, null, '', 'ITS-1', '12a', '../1', '1 OR 1=1', '1'.repeat(19), {}, ['1']]) {
     assert.equal(sentIssueId(bad), null, String(bad));
   }
+});
+
+test('refusedView: a refused call on a screen-sent id returns the error only, never the ticket (BUG-032)', () => {
+  const view = { tracked: true, state: 'asked', dueAt: '2026-12-01T00:00:00.000Z', holderAccountId: 'acc-9', escalateAt: null };
+  assert.deepEqual(refusedView('not-requester', null), { tracked: false, error: 'not-requester' });
+  assert.equal(JSON.stringify(refusedView('not-asked', null)).includes('acc-9'), false);
+  // On the panel the ticket came from Forge's context, so its view may go back with the error.
+  assert.deepEqual(refusedView('bad-note', view), { ...view, error: 'bad-note' });
 });

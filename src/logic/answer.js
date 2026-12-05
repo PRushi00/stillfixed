@@ -16,6 +16,16 @@ export function markAsked(check, now) {
 export const NOTE_MAX_LENGTH = 500;
 
 /**
+ * What a REFUSED answer returns (BUG-032). On the panel the ticket comes from
+ * Forge's context, so its view may go back with the error. When the id came from
+ * the screen (My confirmations), pass null: a refused caller learns nothing about
+ * a ticket they picked by id.
+ * @param {string} error - refusal code
+ * @param {object|null} panelView - the ticket's view, or null for a screen-sent id
+ */
+export const refusedView = (error, panelView) => (panelView ? { ...panelView, error } : { tracked: false, error });
+
+/**
  * An issue id sent by the "My confirmations" page (it has no issue in Forge's
  * context). SECURITY: screen input, so only Jira's numeric ids pass; the id only
  * FINDS a record, and the caller's right to answer is checked separately.

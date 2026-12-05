@@ -27,7 +27,7 @@ import {
   saveRootCause,
   saveSettings,
 } from '../storage';
-import { answerComment, applyAnswer, sentIssueId } from '../logic/answer';
+import { answerComment, applyAnswer, refusedView, sentIssueId } from '../logic/answer';
 import { applyReroute, canReroute, rerouteComment, startLadder, topLevel } from '../logic/escalation';
 import { verifyChain } from '../logic/history';
 import { teamStats } from '../logic/stats';
@@ -222,7 +222,8 @@ resolver.define('answer', async (req) => {
 
   if (!result.ok) {
     console.warn(`StillFixed: answer refused on issue ${issueId} (${result.reason})`);
-    return { ...toView(check, accountId), error: result.reason };
+    // A screen-sent id gets the error only, never the ticket's view (BUG-032).
+    return refusedView(result.reason, issueIdOf(req) ? toView(check, accountId) : null);
   }
 
   // "No" also starts the escalation ladder (Tier 2). Its level and silence
@@ -533,7 +534,7 @@ resolver.define('answerRepeat', async (req) => {
   const accountId = req.context.accountId;
   const view = async () => ({ ...toView(await getCheck(issueId), accountId), repeat: await repeatView(issueId, accountId) });
   // A refused call from the page tells nothing about the ticket: its id came from the screen.
-  const refuse = async (error) => (fromPanel ? { ...(await view()), error } : { tracked: false, error });
+  const refuse = async (error) => refusedView(error, fromPanel ? await view() : null);
 
   const suggestion = await getRepeat(issueId);
   if (suggestion && !(await mayAnswerRepeat(suggestion, accountId))) return refuse('not-allowed');
