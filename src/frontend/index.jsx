@@ -27,6 +27,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import TallButton from './tallButton';
+import { stepDone } from '../logic/steps';
 
 // "29 Nov 2026" in the viewer's own language and time zone. Testing mode waits
 // minutes, not days, so it also shows the time.
@@ -83,13 +84,7 @@ const ENDED_HISTORY = {
   'outside-warranty': 'No escalation: came back after the warranty had ended',
 };
 
-// Tier 3, Try-it mode: what "Next step now" just did (`step` from tryItNext), and its refusals.
-const STEP_DONE = {
-  ask: 'Done: the question was asked in a comment.',
-  remind: 'Done: the one reminder was sent.',
-  unconfirm: 'Done: no answer, so it is now marked unconfirmed.',
-  escalate: 'Done: the silence check ran as if the waiting time had passed.',
-};
+// Tier 3, Try-it mode: what "Next step now" just did comes from src/logic/steps.js (every step kind, BUG-034); its refusals here.
 const TRY_ERRORS = {
   'not-sample': 'This is not a Try-it sample ticket, so StillFixed will not hurry it.',
   'nothing-to-do': 'Nothing to hurry: this sample is finished, or the next step is an answer.',
@@ -402,8 +397,8 @@ const App = () => {
   const sampleTools = check.sample && (
     <Stack space="space.100">
       {lastCall === 'tryItNext' && check.step && !check.error && (
-        <SectionMessage appearance="success">
-          <Text>{STEP_DONE[check.step] ?? 'Done.'}</Text>
+        <SectionMessage appearance={stepDone(check.step).appearance}>
+          <Text>{stepDone(check.step).text}</Text>
         </SectionMessage>
       )}
       {lastCall === 'tryItNext' && check.error && (
