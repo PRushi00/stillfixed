@@ -243,10 +243,12 @@ test('ladderReport: at the top level, or once the time has passed, no "move up" 
   const ahead = ladderReport([{ ...top, escalateAt: iso(NOW + DAY) }], { now: NOW, top: 2 }).climbing[0];
   assert.equal(ahead.movesUpAt, null);
   assert.match(ahead.nextStep, /marked stuck .* at 2026-12-11T09:00:00\.000Z\.$/);
-  // No timer at all (fixes that came back before Tier 2): nothing scheduled.
+  // No timer at all (fixes that came back before Tier 2): say so, as the panel does, so the AI cannot invent a move (BUG-031).
   const none = ladderReport([{ issueId: '9', state: 'failed', level: 1 }], { now: NOW, top: 2 }).climbing[0];
   assert.equal(none.movesUpAt, null);
-  assert.equal(none.nextStep, null);
+  assert.equal(none.nextStep, 'No escalation is scheduled (no one is set for level 1), so it will not move up on its own.');
+  const held = ladderReport([{ issueId: '9', state: 'failed', level: 1, holderId: 'acc-1' }], { now: NOW, top: 2 }).climbing[0];
+  assert.equal(held.nextStep, 'No escalation is scheduled, so it will not move up on its own.');
 });
 
 test('showVisible: drops tickets the user cannot see, swaps the id for key + summary', () => {

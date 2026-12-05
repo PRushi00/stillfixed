@@ -310,8 +310,13 @@ const CLOCK_NEXT_RUN = "when StillFixed's clock next runs (every 5 minutes)";
  */
 export function ladderNext(check, top, now) {
   const at = Date.parse(check.escalateAt ?? '');
-  if (check.stuck || check.escalationEnded || Number.isNaN(at)) return { movesUpAt: null, nextStep: null };
+  if (check.stuck || check.escalationEnded) return { movesUpAt: null, nextStep: null };
   const level = check.level ?? 1;
+  if (Number.isNaN(at)) {
+    // No timer (came back before Tier 2): the panel says "No escalation is scheduled"; say it too, or the AI fills the gap (BUG-031).
+    const who = check.holderId ? '' : ` (no one is set for level ${level})`;
+    return { movesUpAt: null, nextStep: `No escalation is scheduled${who}, so it will not move up on its own.` };
+  }
   const atTop = level >= top;
   const step = atTop ? `it is marked stuck (level ${level} is the top level)` : `it moves up to level ${level + 1}`;
   return {
