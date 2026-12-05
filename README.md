@@ -48,4 +48,4 @@ What StillFixed stores, all in Forge storage (the app's own key-value store, hos
 
 Not stored: names, email addresses, avatars, ticket summaries or descriptions (read live from Jira, as the viewer, when a screen needs them), and the optional answer note. A note goes straight into a Jira comment on the ticket and is never kept by StillFixed or written to logs.
 
-Known limit: each ticket's history is append-only and hash-chained, so it can show whether anything was changed. Its records keep the account ids of the people involved, and StillFixed has no step that removes them when someone closes their Atlassian account; deleting a record would show as a broken chain. Uninstalling the app removes its Forge storage.
+Known limit: each ticket's history is append-only and hash-chained, so it can show whether anything was changed. Its records keep the account ids of the people involved, and StillFixed has no step that removes them when someone closes their Atlassian account; deleting a record would show as a broken chain.
