@@ -55,7 +55,7 @@ import {
   postComment,
   reopenIssue,
 } from '../jira';
-import { askQuestion, currentFixer, holderOf, noteOwnUpdate, runAction } from '../scheduler';
+import { currentFixer, holderOf, noteOwnUpdate, runAction } from '../scheduler';
 import { handleIssueCreated, handleIssueUpdate } from '../trigger';
 
 const resolver = new Resolver();
@@ -183,25 +183,8 @@ resolver.define('getCheck', async (req) => {
   return view;
 });
 
-/**
- * Ask the question now, without waiting for the warranty period to end.
- * It does exactly what the clock does when the wait is over (askQuestion).
- * shortcut: anyone who can see the ticket may press this, testing only; replace with Try-it mode (Tier 3.7)
- */
-resolver.define('askNow', async (req) => {
-  const issueId = issueIdOf(req);
-  if (!issueId) return { tracked: false };
-
-  let check = await getCheck(issueId);
-
-  // Only a waiting check can be asked. Pressing twice does nothing the second time.
-  if (check?.state === 'waiting') {
-    check = await askQuestion(check, Date.now(), req.context.accountId);
-    console.log(`StillFixed: ask now on ${check.issueKey}, state=${check.state}`);
-  }
-
-  return panelView(check, req.context.accountId);
-});
+// No "askNow" resolver (BUG-036): it let any viewer cut a REAL ticket's warranty short and make
+// the app mention the requester. Only Try-it samples can be hurried, with tryItNext.
 
 /**
  * Record the requester's answer: "yes", "partly" or "no", with an optional note.

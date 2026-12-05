@@ -46,7 +46,7 @@ import {
 const MAX_PER_RUN = 20;
 
 /**
- * Ask the question on a waiting check. Shared by the clock and "Ask now".
+ * Ask the question on a waiting check. Shared by the clock and Try-it's "Next step now".
  *
  * The new state is saved BEFORE the comment is posted. If the clock ever runs
  * twice at the same moment, the second run then sees "asked" and stops, which
@@ -54,7 +54,7 @@ const MAX_PER_RUN = 20;
  * storage has no "save only if unchanged" operation, so it cannot be zero.)
  * If Jira refuses the comment, the old state is put back and the next run tries again.
  *
- * @param {string} [actorId] - who pressed "Ask now", or 'app' for the clock (history)
+ * @param {string} [actorId] - who pressed "Next step now", or 'app' for the clock (history)
  * @returns {Promise<object>} the check as it now stands
  */
 export async function askQuestion(check, now, actorId = 'app') {

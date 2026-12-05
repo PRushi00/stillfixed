@@ -513,14 +513,7 @@ const App = () => {
             : `${check.sample ? 'A sample’s warranty lasts one minute.' : 'The warranty period is over.'} The person who raised it is asked whether it is still fixed ${nextStepWhen(check.dueAt, check)}.`}
         </Text>
         {check.testing && !check.sample && <Text size="small">Testing mode uses the short wait set in project settings.</Text>}
-        {/* Samples have "Next step now" instead (below), which does the same and more. */}
-        {!check.sample && (
-          <Inline>
-            <TallButton onClick={() => call('askNow')} isDisabled={busy}>
-              Ask now (testing)
-            </TallButton>
-          </Inline>
-        )}
+        {/* No "Ask now" on real tickets (BUG-036): only samples can be hurried, with "Next step now" below. */}
         {sampleTools}
         {workaroundBlock}
         {history}
