@@ -28,14 +28,15 @@ import {
   saveSettings,
 } from '../storage';
 import { answerComment, applyAnswer, refusedView, sentIssueId } from '../logic/answer';
-import { applyReroute, canReroute, rerouteComment, startLadder, topLevel } from '../logic/escalation';
+import { applyReroute, rerouteComment, startLadder, topLevel } from '../logic/escalation';
 import { verifyChain } from '../logic/history';
 import { teamStats } from '../logic/stats';
 import { OPEN_STATES, decideRepeat, markReturned, openRepeatsFor, returnedComment } from '../logic/repeat';
 import { tryItAction } from '../logic/tryit';
 import { isGroupKey, repeatOffenders, rootCauseFields } from '../logic/offenders';
 import { hasPermission, isProjectAdmin, validateSettings } from '../logic/settings';
-import { applyWorkaround, mayMarkWorkaround, needsAdminCheck, workaroundComparison } from '../logic/workaround';
+import { applyWorkaround, workaroundComparison } from '../logic/workaround';
+import { needsAdmin, panelFlags } from '../logic/view';
 import { costOfRepeats } from '../logic/cost';
 import {
   assignAsUser,
@@ -112,25 +113,32 @@ const toView = (check, accountId) => {
     stuck: check.stuck === true,
     escalateAt: check.escalateAt ?? null,
     escalationEnded: check.escalationEnded ?? null,
-    canReroute: false, // only getCheck works this out (it costs a Jira call)
+    canReroute: false, // panelView works this out (it may cost a Jira call)
     sample: check.sample === true, // Try-it sample ticket (Tier 3.7)
     returnedAs: check.returnedAs ?? null, // came back as this new ticket (Tier 3.1)
     workaround: check.workaround === true, // fixer said "workaround only" (Tier 3.3)
-    canMarkWorkaround: false, // only getCheck / markWorkaround work this out (it may cost a Jira call)
+    canMarkWorkaround: false, // panelView works this out (it may cost a Jira call)
   };
 };
 
 /**
- * Is this viewer a project or Jira admin of the check's project, for the
- * workaround marker? Asks Jira only when it matters: the check can still be
- * marked and the viewer is not the stored fixer (who may mark anyway).
+ * Is this viewer a project or Jira admin of the check's project, for re-route and
+ * the workaround marker? Asks Jira (as the user) only when it matters (needsAdmin).
  */
 const isAdminOf = async (check, accountId) =>
-  needsAdminCheck(check, accountId) && !(await requireProjectAdmin(check.projectId)).error;
+  needsAdmin(check, accountId) && !(await requireProjectAdmin(check.projectId)).error;
 
-/** canMarkWorkaround for a view. Every resolver whose answer REPLACES the panel's view sets it, or the toggle would vanish. */
-const canMarkFor = async (check, accountId) =>
-  mayMarkWorkaround({ check, accountId, isAdmin: await isAdminOf(check, accountId) });
+/**
+ * The panel's whole view: toView, today's ladder height, and the admin-dependent
+ * controls. EVERY resolver whose answer replaces the panel's view returns this,
+ * so "Re-route to" and the workaround toggle never vanish until a reload (BUG-033).
+ * @param {boolean} [isAdmin] - pass it when the caller already asked Jira
+ */
+async function panelView(check, accountId, isAdmin) {
+  const view = await withCurrentTop(toView(check, accountId), check);
+  if (!check) return view;
+  return { ...view, ...panelFlags({ check, accountId, isAdmin: isAdmin ?? (await isAdminOf(check, accountId)) }) };
+}
 
 /**
  * May this person answer "is this the same problem?" on a new ticket? The
@@ -168,11 +176,8 @@ resolver.define('getCheck', async (req) => {
   const issueId = issueIdOf(req);
   if (!issueId) return { tracked: false };
   const check = await getCheck(issueId);
-  const view = await withCurrentTop(toView(check, req.context.accountId), check);
-  // Re-route (SPEC 2.4) is offered to project admins, only while the ladder of a fix that came back runs (BUG-027).
-  if (canReroute(check)) view.canReroute = !(await requireProjectAdmin(check.projectId)).error;
-  // Workaround marker (Tier 3.3): the stored fixer, or a project admin, until the requester answers.
-  view.canMarkWorkaround = await canMarkFor(check, req.context.accountId);
+  // Re-route (SPEC 2.4, BUG-027) and the workaround marker (Tier 3.3) come from panelView, like every other reply.
+  const view = await panelView(check, req.context.accountId);
   view.repeat = await repeatView(issueId, req.context.accountId); // Tier 3.1
   console.log(`StillFixed: getCheck issue ${issueId} tracked=${view.tracked}`);
   return view;
@@ -195,7 +200,7 @@ resolver.define('askNow', async (req) => {
     console.log(`StillFixed: ask now on ${check.issueKey}, state=${check.state}`);
   }
 
-  return { ...toView(check, req.context.accountId), canMarkWorkaround: await canMarkFor(check, req.context.accountId) };
+  return panelView(check, req.context.accountId);
 });
 
 /**
@@ -223,7 +228,7 @@ resolver.define('answer', async (req) => {
   if (!result.ok) {
     console.warn(`StillFixed: answer refused on issue ${issueId} (${result.reason})`);
     // A screen-sent id gets the error only, never the ticket's view (BUG-032).
-    return refusedView(result.reason, issueIdOf(req) ? toView(check, accountId) : null);
+    return refusedView(result.reason, issueIdOf(req) ? await panelView(check, accountId) : null);
   }
 
   // "No" also starts the escalation ladder (Tier 2). Its level and silence
@@ -271,7 +276,7 @@ resolver.define('answer', async (req) => {
       (result.reopen ? `, reopen=${reopenOutcome}, followUp=${updated.followUpKey ?? 'none'}` : '')
   );
 
-  return toView(updated, accountId);
+  return panelView(updated, accountId); // after "No": Re-route for admins at once (BUG-033)
 });
 
 /**
@@ -288,17 +293,17 @@ resolver.define('reroute', async (req) => {
   if (!check) return { tracked: false };
 
   const allowed = await requireProjectAdmin(check.projectId);
-  if (allowed.error) return { ...toView(check, accountId), error: allowed.error };
+  if (allowed.error) return { ...(await panelView(check, accountId, false)), error: allowed.error };
 
   const result = applyReroute({ check, accountId: req.payload?.accountId, now: Date.now() });
-  if (!result.ok) return { ...toView(check, accountId), canReroute: canReroute(check), error: result.reason };
+  if (!result.ok) return { ...(await panelView(check, accountId, true)), error: result.reason };
 
   let saved = await saveCheck(result.check, accountId);
   await postComment(issueId, rerouteComment(saved));
   saved = await noteOwnUpdate(saved, accountId); // BUG-009
 
   console.log(`StillFixed: ${saved.issueKey} re-routed at level ${saved.level}`);
-  return { ...(await withCurrentTop(toView(saved, accountId), saved)), canReroute: true };
+  return panelView(saved, accountId, true);
 });
 
 /**
@@ -319,11 +324,11 @@ resolver.define('markWorkaround', async (req) => {
   const check = await getCheck(issueId);
   const result = applyWorkaround({ check, value: req.payload?.workaround, accountId, isAdmin });
   if (!result.ok) {
-    return { ...toView(check, accountId), canMarkWorkaround: mayMarkWorkaround({ check, accountId, isAdmin }), error: result.reason };
+    return { ...(await panelView(check, accountId, isAdmin)), error: result.reason };
   }
   const saved = result.changed ? await saveCheck(result.check, accountId) : check;
   console.log(`StillFixed: ${saved.issueKey} workaround=${saved.workaround === true}, question due ${saved.dueAt}`);
-  return { ...toView(saved, accountId), canMarkWorkaround: true };
+  return panelView(saved, accountId, isAdmin);
 });
 
 /**
@@ -506,16 +511,15 @@ resolver.define('tryItNext', async (req) => {
   if (!issueId) return { tracked: false };
   const accountId = req.context.accountId;
   const check = await getCheck(issueId);
-  if (!check?.sample) return { ...toView(check, accountId), error: 'not-sample' };
+  if (!check?.sample) return { ...(await panelView(check, accountId)), error: 'not-sample' };
 
   const action = tryItAction(check);
-  if (action === 'none') return { ...toView(check, accountId), error: 'nothing-to-do' };
+  if (action === 'none') return { ...(await panelView(check, accountId)), error: 'nothing-to-do' };
 
   const settings = await getSettings(check.projectId);
   const { logged, check: after } = await runAction(check, action, Date.now(), settings, accountId);
   console.log(`StillFixed: Try-it next step on ${check.issueKey}: ${logged}, state=${check.state}->${after.state}`);
-  const view = await withCurrentTop(toView(after, accountId), after);
-  return { ...view, canMarkWorkaround: await canMarkFor(after, accountId), step: logged };
+  return { ...(await panelView(after, accountId)), step: logged }; // a stuck step keeps Re-route (BUG-033)
 });
 
 /**
@@ -532,7 +536,7 @@ resolver.define('answerRepeat', async (req) => {
   const issueId = issueIdOrSent(req);
   if (!issueId) return { tracked: false, error: 'bad-issue' };
   const accountId = req.context.accountId;
-  const view = async () => ({ ...toView(await getCheck(issueId), accountId), repeat: await repeatView(issueId, accountId) });
+  const view = async () => ({ ...(await panelView(await getCheck(issueId), accountId)), repeat: await repeatView(issueId, accountId) });
   // A refused call from the page tells nothing about the ticket: its id came from the screen.
   const refuse = async (error) => refusedView(error, fromPanel ? await view() : null);
 
