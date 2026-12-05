@@ -126,12 +126,14 @@ const SKIP_TEXT = {
   'no-requester': 'the ticket has no requester to ask',
   reopened: 'the ticket was open again when the question was due',
   'project-off': 'StillFixed is switched off for this project',
+  deleted: 'Jira says the ticket no longer exists',
 };
 
 const ENDED_TEXT = {
   'follow-up-done': 'the follow-up ticket is done',
   'project-off': 'StillFixed was switched off for this project',
   'outside-warranty': 'the same problem came back after the warranty had ended, so nobody was chased',
+  'ticket-deleted': 'Jira says the ticket being watched no longer exists',
 };
 
 /**

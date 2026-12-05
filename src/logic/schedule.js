@@ -42,6 +42,12 @@ export const graceMsOf = (check) => Math.min(DUE_GRACE_MS, gapMsOf(check) / 10);
  * @returns {string|null} an ISO time, or null when nothing more is scheduled
  */
 export function nextActionAt(check) {
+  const at = stepAt(check);
+  // After a failed Jira call the step waits until retryAt (BUG-037), never earlier than its own time.
+  return at && check.retryAt && check.retryAt > at ? check.retryAt : at;
+}
+
+function stepAt(check) {
   if (check?.state === 'waiting') return check.dueAt;
   if (check?.state === 'asked') {
     const from = check.remindedAt ?? check.askedAt;
@@ -51,6 +57,24 @@ export function nextActionAt(check) {
   if (check?.state === 'failed') return check.escalateAt ?? null;
   return null; // confirmed, partly, unconfirmed, skipped: finished
 }
+
+// How long the clock waits before trying a ticket again after Jira did not answer (BUG-037).
+export const RETRY_MS = 15 * MINUTE_MS;
+
+/**
+ * Jira did not answer (or refused the comment): try this step again RETRY_MS
+ * later, not every run, so a few broken tickets cannot hold the oldest slots of
+ * the clock's 20-per-run queue (BUG-037).
+ */
+export const backOff = (check, now) => ({ ...check, retryAt: new Date(now + RETRY_MS).toISOString() });
+
+/**
+ * Jira says the ticket no longer exists (HTTP 404): stop chasing it, so it leaves
+ * the queue (BUG-037). A fix that came back keeps its "came back" count; only its
+ * ladder ends.
+ */
+export const markGone = (check) =>
+  check.state === 'failed' ? { ...check, escalateAt: null, escalationEnded: 'ticket-deleted' } : markSkipped(check, 'deleted');
 
 /**
  * Decide what the clock should do with one check right now.

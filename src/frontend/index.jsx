@@ -55,6 +55,7 @@ const SKIP_REASONS = {
   'no-requester': 'Nobody is named as the person who raised it, so there is no one to ask.',
   reopened: 'The ticket was open again when the question was due, so there was nothing to confirm.',
   'project-off': 'StillFixed is turned off for this project.',
+  deleted: 'Jira says this ticket no longer exists, so StillFixed stopped following it.', // BUG-037
 };
 
 // What to say when the backend refuses an answer (error codes from the `answer` resolver).
@@ -76,12 +77,14 @@ const ENDED = {
   'follow-up-done': 'Escalation ended: the follow-up ticket is done.',
   'project-off': 'Escalation ended: StillFixed was switched off for this project.',
   'outside-warranty': 'No escalation: the same problem came back after the warranty had ended.',
+  'ticket-deleted': 'Escalation ended: Jira says the ticket being watched no longer exists.', // BUG-037
 };
 // The same, short, for history rows.
 const ENDED_HISTORY = {
   'follow-up-done': 'Escalation ended: follow-up ticket done',
   'project-off': 'Escalation ended: project switched off',
   'outside-warranty': 'No escalation: came back after the warranty had ended',
+  'ticket-deleted': 'Escalation ended: ticket no longer exists',
 };
 
 // Tier 3, Try-it mode: what "Next step now" just did comes from src/logic/steps.js (every step kind, BUG-034); its refusals here.

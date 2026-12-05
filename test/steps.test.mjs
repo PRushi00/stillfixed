@@ -7,7 +7,7 @@ import { decideEscalation } from '../src/logic/escalation.js';
 import { DEFAULT_SETTINGS } from '../src/logic/settings.js';
 
 // Every value tryItNext can return as `step`: tryItAction's actions, and for 'escalate' the ladder's decision.
-const STEPS = ['ask', 'remind', 'unconfirm', 'escalate', 'stuck', 'active', 'ended'];
+const STEPS = ['ask', 'remind', 'unconfirm', 'escalate', 'stuck', 'active', 'ended', 'gone'];
 
 test('stepDone: every step "Next step now" can take has its own sentence, never the bare "Done."', () => {
   for (const step of STEPS) {

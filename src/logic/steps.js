@@ -13,6 +13,7 @@ export const STEP_DONE = {
   stuck: 'Done: no update at the top level, so StillFixed stopped moving it up and marked it stuck.',
   active: 'Done: someone updated the ticket, so the timer restarted from that update instead of moving it up.',
   ended: 'Done: the follow-up ticket is done, so the escalation ended.',
+  gone: 'Done: Jira says the ticket being watched no longer exists, so the escalation ended.', // BUG-037
 };
 
 /** @returns {{appearance: 'success'|'warning', text: string}} */

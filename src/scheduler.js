@@ -32,8 +32,10 @@ import {
   withCurrentFixer,
 } from './logic/escalation';
 import {
+  backOff,
   decideScheduled,
   dueIssueIds,
+  markGone,
   markReminded,
   markSkipped,
   markUnconfirmed,
@@ -59,7 +61,8 @@ const MAX_PER_RUN = 20;
  */
 export async function askQuestion(check, now, actorId = 'app') {
   const stillDone = await isStillDone(check.issueId);
-  if (stillDone === null) return check; // Jira did not answer: try next run
+  if (stillDone === 'gone') return saveCheck(markGone(check), actorId); // deleted: stop chasing it (BUG-037)
+  if (stillDone === null) return saveCheck(backOff(check, now), actorId); // Jira did not answer: try again later, not every run
   if (!stillDone) {
     // Someone reopened it before we asked. Do not ask; a later close starts a fresh warranty.
     return saveCheck(markSkipped(check, 'reopened'), actorId);
@@ -67,7 +70,7 @@ export async function askQuestion(check, now, actorId = 'app') {
 
   const asked = await saveCheck(markAsked(check, now), actorId);
   if (await postQuestion(check.issueId, check.requesterId)) return asked;
-  return saveCheck(check, actorId); // put the old state back
+  return saveCheck(backOff(check, now), actorId); // put the old state back; try again later (BUG-037)
 }
 
 /**
@@ -97,7 +100,7 @@ export async function currentFixer(check, settings) {
  */
 export async function noteOwnUpdate(check, actorId = 'app') {
   const activity = await getActivity(watchedIssue(check));
-  return activity ? saveCheck(markOwnUpdate(check, activity.updatedMs), actorId) : check;
+  return activity && !activity.gone ? saveCheck(markOwnUpdate(check, activity.updatedMs), actorId) : check;
 }
 
 /**
@@ -110,7 +113,8 @@ export async function noteOwnUpdate(check, actorId = 'app') {
  */
 async function escalate(check, now, settings, actorId = 'app') {
   const activity = await getActivity(watchedIssue(check));
-  if (!activity) return { kind: 'no-jira', check }; // Jira did not answer: try next run
+  if (!activity) return { kind: 'no-jira', check: await saveCheck(backOff(check, now), actorId) }; // try again later (BUG-037)
+  if (activity.gone) return { kind: 'gone', check: await saveCheck(markGone(check), actorId) }; // watched ticket deleted
 
   const { kind, check: decided } = decideEscalation({ check, now, activity, settings });
   const manual = actorId !== 'app'; // Try-it's "Next step now", not the clock (BUG-018, BUG-020)
@@ -128,7 +132,7 @@ async function escalate(check, now, settings, actorId = 'app') {
 async function remind(check, now, actorId = 'app') {
   const reminded = await saveCheck(markReminded(check, now), actorId);
   if (await postQuestion(check.issueId, check.requesterId, { reminder: true })) return reminded;
-  return saveCheck(check, actorId); // put the old state back
+  return saveCheck(backOff(check, now), actorId); // put the old state back; try again later (BUG-037)
 }
 
 /**

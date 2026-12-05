@@ -208,12 +208,13 @@ export async function getNewIssue(issueId) {
  * Is the ticket still in a Done status? The clock checks this just before
  * asking, so we never ask "is it still fixed?" on a ticket someone already
  * reopened. Runs as the app: the clock has no user (SPEC section 10).
- * @returns {Promise<boolean|null>} true / false, or null if Jira did not answer
+ * @returns {Promise<boolean|'gone'|null>} true / false, 'gone' if Jira says it does not exist (404), or null if Jira did not answer
  */
 export async function isStillDone(issueId) {
   const response = await api
     .asApp()
     .requestJira(route`/rest/api/3/issue/${issueId}?fields=status`, { headers: { Accept: 'application/json' } });
+  if (response.status === 404) return 'gone'; // deleted, or no longer visible to the app (BUG-037)
   if (!response.ok) {
     console.error(`StillFixed: could not read status of issue ${issueId} (HTTP ${response.status})`);
     return null;
@@ -226,7 +227,7 @@ export async function isStillDone(issueId) {
  * it done? Runs as the app: only the clock calls it.
  * GET /rest/api/3/issue/{idOrKey}?fields=updated,status, scope read:jira-work.
  * @param {string} issueIdOrKey - the ticket, or its follow-up ticket's key
- * @returns {Promise<{updatedMs: number, done: boolean}|null>} null if Jira did not answer
+ * @returns {Promise<{updatedMs: number, done: boolean}|{gone: true}|null>} gone on 404 (BUG-037), null if Jira did not answer
  */
 export async function getActivity(issueIdOrKey) {
   const response = await api
@@ -234,6 +235,7 @@ export async function getActivity(issueIdOrKey) {
     .requestJira(route`/rest/api/3/issue/${issueIdOrKey}?fields=updated,status`, {
       headers: { Accept: 'application/json' },
     });
+  if (response.status === 404) return { gone: true };
   if (!response.ok) {
     console.error(`StillFixed: could not read activity of ${issueIdOrKey} (HTTP ${response.status})`);
     return null;
