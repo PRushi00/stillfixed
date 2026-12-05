@@ -37,3 +37,15 @@ forge tunnel
 ## Support
 
 See [Get help](https://developer.atlassian.com/platform/forge/get-help/) for how to get help and provide feedback.
+
+## Data and privacy
+
+What StillFixed stores, all in Forge storage (the app's own key-value store, hosted by Atlassian; scope `storage:app`). Nothing is sent outside Atlassian: the app makes no external network calls.
+
+- **Atlassian account ids** of the person who raised a ticket, the person who fixed it, the person currently chased on the escalation ladder, whoever answered or re-routed, the people picked in project settings (Level 2/3, AI agent accounts), and the person who raised a root-cause ticket. Account ids are also part of storage key names (`ask#<accountId>#…`, `req#<accountId>#…`).
+- **Ticket and project data:** Jira issue ids and keys, project ids, issue-type ids, the first component's name, states (waiting, asked, confirmed, came back and so on), dates and times, escalation levels, and whether a ticket was marked "workaround only".
+- **Settings** per project (waits, skip rules, ladder people, hours per repeat).
+
+Not stored: names, email addresses, avatars, ticket summaries or descriptions (read live from Jira, as the viewer, when a screen needs them), and the optional answer note. A note goes straight into a Jira comment on the ticket and is never kept by StillFixed or written to logs.
+
+Known limit: each ticket's history is append-only and hash-chained, so it can show whether anything was changed. Its records keep the account ids of the people involved, and StillFixed has no step that removes them when someone closes their Atlassian account; deleting a record would show as a broken chain. Uninstalling the app removes its Forge storage.
