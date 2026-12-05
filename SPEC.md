@@ -76,7 +76,7 @@ Tiers set the build order. A tier must work end to end before the next starts.
 | 2.3 | **Escalate on silence** | If a reopened ticket gets no update for a set number of days, it climbs one level by itself, and keeps climbing until someone acts. At the top level it is shown as "stuck" |
 | 2.4 | Re-routing | A project admin can send a failed fix to a different person or team than the one that closed it |
 | 2.5 | Tracking for the requester | The ticket shows where it stands: asked, answered, reopened, which level holds it |
-| 2.6 | Stand-in | If the requester's account is inactive, ask a named stand-in (the reporter's replacement chosen by the project admin) |
+| 2.6 | Stand-in (NOT BUILT) | If the requester's account is inactive, ask a named stand-in (the reporter's replacement chosen by the project admin) |
 | 2.7 | Tamper-evident history | Every ask, answer, escalation and re-route is recorded with who and when. Records are chained so a changed or deleted record shows |
 | 2.8 | Team page | Per project: share confirmed fixed, came back, unconfirmed; by issue type; over time |
 | 2.9 | **People and AI agents, side by side** | The team page splits the numbers: fixes closed by people held X%, fixes closed by AI agents held Y%. Detected automatically if the platform says the ticket's owner is an agent; otherwise the project admin lists which accounts are agents |
@@ -218,17 +218,34 @@ entities" docs during the walking skeleton. **[Not yet verified]**
 ## 10. Security notes
 
 **Who may do what**
-- Only the requester (or the named stand-in) may answer. The backend reads the
+- Only the requester may answer "is it still fixed?". The backend reads the
   ticket's reporter from Jira itself and compares it with the account ID Forge
-  supplies for the caller. It never trusts an ID or ticket key sent by the screen.
+  supplies for the caller. It never trusts an account ID sent by the screen; a
+  ticket id sent by My confirmations only finds the record, and a refused call
+  gets the error only, never the ticket's data. (The stand-in of 2.6 is not built.)
+- "Same problem as X?" may be answered by the new ticket's reporter or by anyone
+  Jira says may edit it (asked as the user).
 - Only project admins may change settings, the ladder, or re-route. Checked on the
   backend against Jira's permission API, not just hidden in the UI.
 
 **Running as the app**
-- Triggers and the hourly job have no user, so they run as the app. This is the one
-  justified use of app-level access. They only touch tickets in projects where the
-  app is switched on.
-- Everything a person clicks runs as that person where the API allows it.
+- The triggers and the 5-minute clock (scheduledTrigger `fiveMinute`) have no
+  user, so they run as the app. They only touch tickets in projects where the app
+  is switched on (Try-it samples excepted).
+- Some steps a person starts also write as the app, each only after a backend
+  check of that person's right (see the src/jira.js header):
+  - `answer`: the comment, the reopen, the follow-up ticket and its link run as
+    the app, because the requester often may not reopen or comment on the
+    ticket; `applyAnswer` first checks the caller is the stored requester.
+  - `answerRepeat`: the link and the comment run as the app, after the
+    reporter-or-edit-rights check.
+  - `reroute`: the comment runs as the app, after the project-admin check.
+  - `tryItNext`: the clock's own step, on a Try-it sample only (refused on any
+    other ticket).
+- Reads for the screens and the Rovo actions (summaries, permissions, issue
+  types, ticket status) and Try-it's create / assign / close run as the user, so
+  Jira applies that person's permissions.
+- There is no "ask now" on real tickets (removed, BUG-036).
 
 **History you can trust**
 - The history is append-only. No function exists to edit or delete a record.
@@ -240,9 +257,11 @@ entities" docs during the walking skeleton. **[Not yet verified]**
 **Being a good citizen**
 - The app ignores events caused by its own actions (`ignoreSelf`), so it cannot
   loop.
-- The hourly job is safe to run twice: each step checks the record's state first.
-- Caps: a maximum number of questions per person per week; a maximum number of
-  tickets processed per run.
+- The 5-minute clock is safe to run twice: each step checks the record's state first.
+  A ticket Jira says is gone (404) is finished; any other Jira failure waits 15
+  minutes before the next try, so a few broken tickets cannot block the queue.
+- Caps: at most 20 tickets processed per clock run. There is no per-person weekly
+  cap on questions (not built): each closed ticket is asked once plus one reminder.
 
 **AI safety**
 - Agent and MCP actions are read-only (`GET`).
