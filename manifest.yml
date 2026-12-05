@@ -7,7 +7,9 @@ modules:
         function: resolver
       render: native
       title: StillFixed
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      # Our own mark, not Atlassian's generic one shared by every app (BUG-030). Syntax resource:<key>;<path>:
+      # https://developer.atlassian.com/platform/forge/custom-ui/#icons
+      icon: resource:icons;stillfixed.svg
 
   # Per-project settings (SPEC 1.9), under Project settings > Apps. Forge supplies
   # the project id; the resolver checks the viewer is a project or Jira admin.
@@ -19,6 +21,7 @@ modules:
         function: resolver
       render: native
       title: StillFixed
+      icon: resource:icons;stillfixed.svg
 
   # "My confirmations" (SPEC 1.7), in Jira's Apps menu. Only one global page is
   # allowed per app.
@@ -41,6 +44,7 @@ modules:
         function: resolver
       render: native
       title: StillFixed team
+      icon: resource:icons;stillfixed.svg
 
   # Runs our code whenever a ticket is updated. `ignoreSelf` skips updates that
   # StillFixed itself caused, so the app can never trigger itself in a loop.
@@ -229,6 +233,9 @@ resources:
     path: src/frontend/confirmations.jsx
   - key: team
     path: src/frontend/team.jsx
+  # Static files: the app's own icon (BUG-030), referenced as resource:icons;stillfixed.svg.
+  - key: icons
+    path: static/icons
 
 # Least privilege: each scope is justified in SPEC.md section 8.
 permissions:
