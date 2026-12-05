@@ -387,6 +387,7 @@ Third-party sources:
 
 **To close this:** open https://codegeist2026.devpost.com/rules in a normal browser,
 select all, and paste the text into the chat (or save it as `notes/rules-raw.txt`).
+**Done 5 Dec 2026:** the official rules are in `notes/rules-raw.txt`. The check against the items above is recorded in the team's requirements-and-notes "Constraints" section. Everything in this section matched; the only new facts are the Participation Prize (first 300 submissions) and the required bonus write-up.
 
 ---
 
