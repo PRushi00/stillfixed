@@ -14,6 +14,7 @@
  */
 import { parseJiraDate } from './closure.js';
 import { startLadder, stopLadder } from './escalation.js';
+import { CONFIRMATIONS_PAGE } from './schedule.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -125,15 +126,35 @@ const text = (value) => ({ type: 'text', text: value });
 const mention = (id) => (id ? [{ type: 'mention', attrs: { id } }, text(' ')] : []);
 const doc = (...content) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content }] });
 
-/** The question on the new ticket, mentioning the person who raised it. */
-export function repeatQuestion({ requesterId, originalIssueKey }) {
+/**
+ * "Same problem?" questions waiting for one person on My confirmations (BUG-029):
+ * still open, on tickets THEY raised, oldest first. Someone who can only edit the
+ * ticket answers on its panel instead.
+ * @param {object[]} suggestions - repeat# records
+ * @param {string} accountId - from Forge's context, never from the screen
+ */
+export function openRepeatsFor(suggestions, accountId) {
+  if (!accountId) return [];
+  return (suggestions ?? [])
+    .filter((s) => s?.state === 'suggested' && s.requesterId === accountId)
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+}
+
+/**
+ * The question on the new ticket, mentioning the person who raised it. The panel
+ * opens only from its button, which only people who can edit the ticket see
+ * (BUG-023), so it also names My confirmations, linked when its address is known (BUG-029).
+ */
+export function repeatQuestion({ requesterId, originalIssueKey, confirmationsUrl = null }) {
+  const link = confirmationsUrl ? [{ type: 'link', attrs: { href: confirmationsUrl } }] : null;
   return doc(
     ...mention(requesterId),
     text(
       `StillFixed: is this the same problem as ${originalIssueKey}? ` +
-        // The panel opens only from its button (BUG-023). Not "My confirmations": it lists warranty questions only.
-        "Answer with one click in the StillFixed panel on this ticket (click the StillFixed button under the ticket's title to open it)."
-    )
+        "Answer with one click in the StillFixed panel on this ticket (click the StillFixed button under the ticket's title to open it), or in Apps > "
+    ),
+    { ...text(CONFIRMATIONS_PAGE), ...(link ? { marks: link } : {}) },
+    text('.')
   );
 }
 

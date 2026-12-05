@@ -13,6 +13,7 @@ import Resolver from '@forge/resolver';
 import {
   getCheck,
   getRepeat,
+  listRepeats,
   claimRootCause,
   getRootCause,
   getSettings,
@@ -26,11 +27,11 @@ import {
   saveRootCause,
   saveSettings,
 } from '../storage';
-import { answerComment, applyAnswer } from '../logic/answer';
+import { answerComment, applyAnswer, sentIssueId } from '../logic/answer';
 import { applyReroute, canReroute, rerouteComment, startLadder, topLevel } from '../logic/escalation';
 import { verifyChain } from '../logic/history';
 import { teamStats } from '../logic/stats';
-import { OPEN_STATES, decideRepeat, markReturned, returnedComment } from '../logic/repeat';
+import { OPEN_STATES, decideRepeat, markReturned, openRepeatsFor, returnedComment } from '../logic/repeat';
 import { tryItAction } from '../logic/tryit';
 import { isGroupKey, repeatOffenders, rootCauseFields } from '../logic/offenders';
 import { hasPermission, isProjectAdmin, validateSettings } from '../logic/settings';
@@ -62,6 +63,9 @@ const issueIdOf = (req) => {
   const id = req.context?.extension?.issue?.id;
   return id ? String(id) : null;
 };
+
+// The panel's ticket from Forge's context; only when there is none (My confirmations) the digits-only id the page sent.
+const issueIdOrSent = (req) => issueIdOf(req) ?? sentIssueId(req.payload?.issueId);
 
 /**
  * May the caller change this project's StillFixed settings, or re-route its
@@ -206,8 +210,7 @@ resolver.define('askNow', async (req) => {
  * check's stored requester with the account id Forge supplies.
  */
 resolver.define('answer', async (req) => {
-  const sentId = req.payload?.issueId;
-  const issueId = issueIdOf(req) ?? (/^\d{1,18}$/.test(String(sentId)) ? String(sentId) : null);
+  const issueId = issueIdOrSent(req);
   if (!issueId) return { tracked: false, error: 'bad-issue' };
 
   const accountId = req.context.accountId;
@@ -518,19 +521,24 @@ resolver.define('tryItNext', async (req) => {
  * Hidden-repeat detector (SPEC 3.1): answer "is this the same problem as X?"
  * on the NEW ticket. "Yes" links the tickets and counts the old fix as failed;
  * in warranty, the old ticket's ladder starts and its fixer is told.
- * The new ticket comes from Forge's context; the old one from OUR stored
- * suggestion, never from the screen.
+ * The new ticket comes from Forge's context on the panel; on My confirmations
+ * (BUG-029) the page sends its digits-only id, used only to FIND the suggestion:
+ * mayAnswerRepeat still decides, from the Forge account id, who may answer.
+ * The old ticket comes from OUR stored suggestion, never from the screen.
  */
 resolver.define('answerRepeat', async (req) => {
-  const issueId = issueIdOf(req);
-  if (!issueId) return { tracked: false };
+  const fromPanel = Boolean(issueIdOf(req));
+  const issueId = issueIdOrSent(req);
+  if (!issueId) return { tracked: false, error: 'bad-issue' };
   const accountId = req.context.accountId;
   const view = async () => ({ ...toView(await getCheck(issueId), accountId), repeat: await repeatView(issueId, accountId) });
+  // A refused call from the page tells nothing about the ticket: its id came from the screen.
+  const refuse = async (error) => (fromPanel ? { ...(await view()), error } : { tracked: false, error });
 
   const suggestion = await getRepeat(issueId);
-  if (suggestion && !(await mayAnswerRepeat(suggestion, accountId))) return { ...(await view()), error: 'not-allowed' };
+  if (suggestion && !(await mayAnswerRepeat(suggestion, accountId))) return refuse('not-allowed');
   const result = decideRepeat({ suggestion, same: req.payload?.same, accountId, now: Date.now() });
-  if (!result.ok) return { ...(await view()), error: result.reason };
+  if (!result.ok) return refuse(result.reason);
 
   if (result.suggestion.state === 'linked') {
     const original = await getCheck(suggestion.originalIssueId);
@@ -620,26 +628,39 @@ resolver.define('saveSettings', async (req) => {
 });
 
 /**
- * "My confirmations" page: the questions waiting for the person looking at it.
- * Whose list it is comes ONLY from Forge's context, so nobody can read someone
- * else's list.
+ * "My confirmations" page: the questions waiting for the person looking at it:
+ * "is it still fixed?" (items) and "same problem as X?" on tickets they raised
+ * (repeats, BUG-029). Whose list it is comes ONLY from Forge's context, so nobody
+ * can read someone else's list.
  */
 resolver.define('getMyConfirmations', async (req) => {
   const accountId = req.context?.accountId;
-  if (!accountId) return { items: [] };
+  if (!accountId) return { items: [], repeats: [] };
 
-  const open = await listOpenQuestionsFor(accountId);
-  if (open.length === 0) return { items: [] };
+  const [open, allRepeats] = await Promise.all([listOpenQuestionsFor(accountId), listRepeats()]);
+  // shortcut: at most 50 repeat questions per person, so one summary lookup (with up to 100 warranty questions) stays one page
+  const mine = openRepeatsFor(allRepeats, accountId).slice(0, 50);
+  if (open.length === 0 && mine.length === 0) return { items: [], repeats: [] };
 
   // Ticket summaries, read as this user: tickets they can no longer see drop out.
-  const summaries = await getSummaries(open.map((q) => q.issueId));
-  if (!summaries) return { items: [], error: 'jira-error' };
+  const summaries = await getSummaries([...open, ...mine].map((q) => q.issueId));
+  if (!summaries) return { items: [], repeats: [], error: 'jira-error' };
 
   const items = open
     .filter((q) => summaries.has(q.issueId))
     .map((q) => ({ issueId: q.issueId, issueKey: q.issueKey, summary: summaries.get(q.issueId).summary, askedAt: q.askedAt }))
     .sort((a, b) => a.askedAt.localeCompare(b.askedAt));
-  return { items };
+  const repeats = mine
+    .filter((s) => summaries.has(s.issueId))
+    .map((s) => ({
+      issueId: s.issueId,
+      issueKey: s.issueKey,
+      summary: summaries.get(s.issueId).summary,
+      askedAt: s.createdAt,
+      originalIssueKey: s.originalIssueKey,
+      inWarranty: s.inWarranty === true,
+    }));
+  return { items, repeats };
 });
 
 export const handler = resolver.getDefinitions();

@@ -180,6 +180,14 @@ export async function getRepeat(issueId) {
   return (await kvs.get(`repeat#${issueId}`)) ?? null;
 }
 
+/**
+ * Every "same problem?" suggestion on the site, for My confirmations (BUG-029).
+ * shortcut: scans all repeat# keys (up to 500) on each page view; add a per-requester index key if a site gets more
+ */
+export async function listRepeats() {
+  return (await readPrefix('repeat#', 5)).values;
+}
+
 /** Store (update) a suggestion. Only call with output of src/logic/repeat.js. */
 export async function saveRepeat(record) {
   await kvs.set(`repeat#${record.issueId}`, record);

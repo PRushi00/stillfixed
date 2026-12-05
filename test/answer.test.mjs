@@ -12,6 +12,7 @@ import {
   pickFollowUpType,
   pickLinkType,
   pickReopenTransition,
+  sentIssueId,
 } from '../src/logic/answer.js';
 
 const NOW = Date.UTC(2026, 10, 23, 9, 0, 0);
@@ -190,4 +191,12 @@ test('a repeat "No" says which escalation level it went to; a first one does not
   const second = answerComment({ answer: 'no', note: null, notifyId: 'lead-1', reopenOutcome: 'reopened', level: 2 });
   assert.match(second.content[0].content.at(-1).text, /escalation level 2./);
   assert.equal(second.content[0].content[0].attrs.id, 'lead-1');
+});
+
+test('sentIssueId: only Jira numeric ids from the screen pass (My confirmations, BUG-029)', () => {
+  assert.equal(sentIssueId('10266'), '10266');
+  assert.equal(sentIssueId(10266), '10266');
+  for (const bad of [undefined, null, '', 'ITS-1', '12a', '../1', '1 OR 1=1', '1'.repeat(19), {}, ['1']]) {
+    assert.equal(sentIssueId(bad), null, String(bad));
+  }
 });

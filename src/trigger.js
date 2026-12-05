@@ -14,7 +14,7 @@ import api, { route } from '@forge/api';
 import { decideOnUpdate } from './logic/closure';
 import { sampleSettings } from './logic/tryit';
 import { findOriginal, newSuggestion, repeatQuestion } from './logic/repeat';
-import { getNewIssue, postComment } from './jira';
+import { getNewIssue, myConfirmationsUrl, postComment } from './jira';
 import {
   getCheck,
   getRepeat,
@@ -143,7 +143,8 @@ export async function handleIssueCreated(issueId, originalIssueId = null) {
   const suggestion = newSuggestion({ issue, original: match.row, inWarranty: match.inWarranty, now: Date.now() });
   // Save first; only the call that created the record asks, so a twice-delivered event asks once.
   if (!(await claimRepeat(suggestion))) return null;
-  await postComment(issueId, repeatQuestion({ requesterId: reporterId, originalIssueKey: match.row.issueKey }));
+  const confirmationsUrl = await myConfirmationsUrl(); // BUG-029: the question also links My confirmations
+  await postComment(issueId, repeatQuestion({ requesterId: reporterId, originalIssueKey: match.row.issueKey, confirmationsUrl }));
   console.log(
     `StillFixed: new ticket ${issue.key} may repeat ${match.row.issueKey} (inWarranty=${match.inWarranty})`
   );

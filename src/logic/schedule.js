@@ -98,7 +98,7 @@ export function globalPageUrl(baseUrl, appId, environmentId) {
   return `${baseUrl.replace(/\/$/, '')}/jira/apps/${appId}/${environmentId}`;
 }
 
-const PAGE_NAME = 'StillFixed - My confirmations'; // the global page's title in manifest.yml
+export const CONFIRMATIONS_PAGE = 'StillFixed - My confirmations'; // the global page's title in manifest.yml
 
 /**
  * The question (or the one reminder) as a Jira comment (ADF), mentioning the
@@ -115,7 +115,7 @@ export function questionDoc({ requesterId, reminder = false, confirmationsUrl = 
   const content = [
     ...(requesterId ? [{ type: 'mention', attrs: { id: requesterId } }, text(' ')] : []),
     text(`${start} (click the StillFixed button under the ticket's title to open it), or in Apps > `),
-    text(PAGE_NAME, confirmationsUrl ? [{ type: 'link', attrs: { href: confirmationsUrl } }] : null),
+    text(CONFIRMATIONS_PAGE, confirmationsUrl ? [{ type: 'link', attrs: { href: confirmationsUrl } }] : null),
     text(reminder ? '. We will not ask again.' : '.'),
   ];
   return { type: 'doc', version: 1, content: [{ type: 'paragraph', content }] };

@@ -16,6 +16,15 @@ export function markAsked(check, now) {
 export const NOTE_MAX_LENGTH = 500;
 
 /**
+ * An issue id sent by the "My confirmations" page (it has no issue in Forge's
+ * context). SECURITY: screen input, so only Jira's numeric ids pass; the id only
+ * FINDS a record, and the caller's right to answer is checked separately.
+ * @returns {string|null}
+ */
+export const sentIssueId = (value) =>
+  ['string', 'number'].includes(typeof value) && /^\d{1,18}$/.test(String(value)) ? String(value) : null;
+
+/**
  * Check the optional note sent with an answer.
  *
  * SECURITY: a trust boundary. The note is free text from the screen, so it must

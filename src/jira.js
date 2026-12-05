@@ -34,7 +34,7 @@ let confirmationsUrl = null; // kept for the life of this function instance once
  * the site address from GET /rest/api/3/serverInfo (needs no scope). Never throws:
  * the question is posted without the link rather than not at all.
  */
-async function myConfirmationsUrl() {
+export async function myConfirmationsUrl() {
   if (confirmationsUrl) return confirmationsUrl;
   try {
     const { appAri, environmentAri } = getAppContext();

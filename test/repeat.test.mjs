@@ -7,6 +7,7 @@ import {
   findOriginal,
   markReturned,
   newSuggestion,
+  openRepeatsFor,
   repeatQuestion,
   returnedComment,
 } from '../src/logic/repeat.js';
@@ -163,10 +164,30 @@ test('BUG-022: after the warranty, history has the repeat and "no escalation", n
 test('comments: the question mentions the requester; the warranty return mentions the fixer', () => {
   const q = repeatQuestion({ requesterId: 'req-1', originalIssueKey: 'ITS-12' });
   assert.equal(q.content[0].content[0].attrs.id, 'req-1');
-  assert.match(q.content[0].content.at(-1).text, /same problem as ITS-12\?/);
-  assert.match(q.content[0].content.at(-1).text, /StillFixed button under the ticket's title/); // BUG-023
+  const words = q.content[0].content.map((p) => p.text ?? '').join('');
+  assert.match(words, /same problem as ITS-12\?/);
+  assert.match(words, /StillFixed button under the ticket's title/); // BUG-023
+  assert.match(words, /or in Apps > StillFixed - My confirmations\.$/); // BUG-029: answerable without edit rights
+  assert.ok(!JSON.stringify(q).includes('"link"')); // address unknown: plain text
+  const linked = repeatQuestion({ requesterId: 'req-1', originalIssueKey: 'ITS-12', confirmationsUrl: 'https://x.atlassian.net/jira/apps/a/e' });
+  const page = linked.content[0].content.find((p) => p.text === 'StillFixed - My confirmations');
+  assert.deepEqual(page.marks, [{ type: 'link', attrs: { href: 'https://x.atlassian.net/jira/apps/a/e' } }]);
   const w = returnedComment({ originalIssueKey: 'ITS-12', inWarranty: true, fixerId: 'fixer-1' });
   assert.equal(w.content[0].content[0].attrs.id, 'fixer-1');
   assert.match(w.content[0].content.at(-1).text, /Warranty return/);
   assert.doesNotMatch(JSON.stringify(returnedComment({ originalIssueKey: 'ITS-12', inWarranty: false, fixerId: null })), /mention/);
+});
+
+test('openRepeatsFor: only open questions on tickets this person raised, oldest first (BUG-029)', () => {
+  const s = (issueId, requesterId, state, createdAt) => ({ issueId, requesterId, state, createdAt });
+  const all = [
+    s('3', 'me', 'suggested', '2026-12-05T10:00:00.000Z'),
+    s('1', 'me', 'suggested', '2026-12-04T10:00:00.000Z'),
+    s('2', 'me', 'linked', '2026-12-03T10:00:00.000Z'), // already answered
+    s('4', 'other', 'suggested', '2026-12-02T10:00:00.000Z'), // someone else's ticket
+    null,
+  ];
+  assert.deepEqual(openRepeatsFor(all, 'me').map((x) => x.issueId), ['1', '3']);
+  assert.deepEqual(openRepeatsFor(all, null), []); // no signed-in person: nothing, never everyone's
+  assert.deepEqual(openRepeatsFor(undefined, 'me'), []);
 });
