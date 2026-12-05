@@ -25,26 +25,27 @@ import { pickCloseTransition, sampleIssueFields } from './logic/tryit';
 
 const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
-let confirmationsUrl = null; // kept for the life of this function instance once found
-
 /**
  * The full address of the "My confirmations" page, or null. App and environment
  * ids come from Forge (getAppContext,
  * https://developer.atlassian.com/platform/forge/runtime-reference/app-context-api/);
  * the site address from GET /rest/api/3/serverInfo (needs no scope). Never throws:
  * the question is posted without the link rather than not at all.
+ * Built on EVERY call, never kept in a module variable: Forge may reuse a warm
+ * function instance for another site, so a cached address could leak one
+ * customer's site into another's comments (BUG-035,
+ * https://developer.atlassian.com/platform/forge/runtime-reference/legacy-runtime-migrating/).
  */
 export async function myConfirmationsUrl() {
-  if (confirmationsUrl) return confirmationsUrl;
   try {
     const { appAri, environmentAri } = getAppContext();
     const res = await api.asApp().requestJira(route`/rest/api/3/serverInfo`, { headers: { Accept: 'application/json' } });
     const baseUrl = res.ok ? (await res.json()).baseUrl : null;
-    confirmationsUrl = globalPageUrl(baseUrl, appAri?.appId, environmentAri?.environmentId);
+    return globalPageUrl(baseUrl, appAri?.appId, environmentAri?.environmentId);
   } catch (e) {
     console.warn(`StillFixed: no link to My confirmations (${e?.name ?? 'error'})`);
+    return null;
   }
-  return confirmationsUrl;
 }
 
 /**
