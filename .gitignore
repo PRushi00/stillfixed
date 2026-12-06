@@ -53,3 +53,6 @@ Thumbs.db
 
 # Official rules text: sponsor copyright, keep local only
 notes/rules-raw.txt
+
+# Devpost draft with coaching notes: local only, pasted into Devpost by hand
+notes/devpost.md

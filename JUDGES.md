@@ -6,8 +6,9 @@ If nobody acts, it escalates.
 
 You can see the whole loop in about five minutes with **Try it**, without waiting days.
 
-These steps were last run on a brand-new Jira site, with the production install link, on
-6 December 2026.
+Sections 2 to 5 were last run on a brand-new Jira site, with the production install link, on
+6 December 2026: install, Try it, the question, reopen, both escalation levels, stuck, and a
+verified history. Sections 6 and 7 were tested on the development site.
 
 ## 1. Before you install
 
