@@ -2,8 +2,9 @@
 
 Last updated: 6 December 2026
 
-StillFixed is a Forge app for Jira Cloud. It was built by one independent developer for the
-Atlassian Codegeist 2026 hackathon. In this policy, "we" means that developer.
+StillFixed is a Forge app for Jira Cloud. It was built by one independent developer, Nandan
+Paruchuri, for the Atlassian Codegeist 2026 hackathon. In this policy, "we" means that developer.
+Contact: nandanparuchuri2008@gmail.com
 
 **We, not Atlassian, are responsible for the privacy, security and integrity of the data that
 StillFixed processes.** Atlassian runs the platform StillFixed runs on, and Atlassian's own
@@ -112,8 +113,7 @@ who raised a ticket can answer its "Is it still fixed?" question.
 
 - An admin can switch StillFixed off for a project in its project settings.
 - An admin can uninstall StillFixed at any time. Its data is then deleted as described above.
-- To ask about your data, contact the developer through the StillFixed project page on Devpost
-  (codegeist2026.devpost.com).
+- To ask about your data, email nandanparuchuri2008@gmail.com.
 
 ## Changes
 
