@@ -60,15 +60,16 @@ advertising or tracking.
 
 ## Who can see the data
 
-- **People in your Jira site.** StillFixed screens show its data only to people with the matching
-  Jira permission. For example, ticket data is shown only to people who can browse that ticket.
+- **People in your Jira site.** StillFixed's screens and Rovo actions show its data to people in
+  your site. The limits are described under "Security" below.
 - **Atlassian Rovo.** If someone in your site uses the StillFixed Rovo agent or its MCP tools,
   StillFixed returns ticket states and numbers to Rovo so that it can answer. Atlassian processes
   this under its own terms.
 - **The developer, through app logs.** Forge gives app developers access to the app's logs from
-  sites where it is installed. StillFixed's logs contain ticket and project keys or IDs, workflow
-  status names, StillFixed states and error codes. By design they contain no account IDs, names,
-  emails, ticket text or answer notes. We use logs only to fix problems.
+  sites where it is installed. StillFixed's own log lines contain ticket and project keys or IDs,
+  workflow status names, StillFixed states and error codes. They were written to leave out account
+  IDs, names, emails, ticket text and answer notes. When something fails, the error message from
+  Jira or the platform is logged as it was received. We use logs only to fix problems.
 - **Nobody else.** We do not sell, share or rent any data. We do not use it for marketing.
 
 A site admin can turn off log access for the developer at admin.atlassian.com: open **Apps**, then
@@ -78,20 +79,34 @@ A site admin can turn off log access for the developer at admin.atlassian.com: o
 
 StillFixed keeps its records while the app is installed. It does not delete them on a schedule.
 
-When the app is uninstalled, Atlassian soft-deletes its storage. Atlassian then keeps it only for
-its standard retention period and destroys it after that. For 21 days after uninstalling, a
-reinstall can be relinked to the old data. See
+When the app is uninstalled, Atlassian soft-deletes StillFixed's own storage. Atlassian keeps it
+for its standard retention period and then destroys it. If a support request is raised within 21
+days of the uninstall, a reinstall can be relinked to the old data. See
 [Data lifecycle for Forge-hosted storage](https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/).
 
+**What stays in Jira after an uninstall.** Everything StillFixed wrote into your Jira site stays
+there, because it is now ordinary Jira content. That includes:
+
+- its comments, which mention people;
+- tickets it reopened;
+- the follow-up, root-cause and sample tickets it created;
+- the links between tickets.
+
+Delete or edit these in Jira if you no longer want them.
+
 **Known limit.** Each ticket's history is append-only, so deleting a record would show as a broken
-chain. StillFixed has no step that removes account IDs from history when someone closes their
-Atlassian account. Uninstalling the app removes all StillFixed data as described above.
+chain. StillFixed has no step that removes account IDs from its history when someone closes their
+Atlassian account. They are removed only when StillFixed's storage is deleted after an uninstall.
 
 ## Security
 
 All data stays on Atlassian's platform. StillFixed asks only for the permissions it needs
-(`read:jira-work`, `write:jira-work`, `storage:app`). Every screen action is checked against the
-viewer's own Jira permissions before any data is returned.
+(`read:jira-work`, `write:jira-work`, `storage:app`). It takes the ticket and the person from what
+Jira and Forge supply, not from what a screen sends. Settings, Re-route and Try it need Jira
+project admin rights. The team page needs permission to browse the project. A root-cause ticket is
+created as the person who asks for it, so Jira applies their own create permission. Ticket summaries
+are read from Jira as the person viewing, so tickets they cannot see are left out. Only the person
+who raised a ticket can answer its "Is it still fixed?" question.
 
 ## Your choices
 
