@@ -57,13 +57,16 @@ User must read the live rules page and form before submitting.
 Full detail: SPEC.md, PLAN.md, BLUEPRINT.md, notes/.
 
 ## Current phase
-Week 1, walking skeleton.
-- Step 1 (detect closing, store warranty, show it): DONE, verified on the demo site 15 Nov.
-- Step 2 (Ask now, Yes/No, "No" reopens; adds `write:jira-work`): WRITTEN 16 Nov.
-  User reports "something failed". Details not yet received.
+Submission prep (updated 6 Dec 2026). App complete: all SPEC tiers built and verified, 200 tests.
+- Production deployed (major version 2) and tested on a fresh site, stillfixed-judge.atlassian.net
+  (install link, Try it, panel, reopen and escalate, history, My confirmations, settings): PASS.
+- Public repo https://github.com/PRushi00/stillfixed: README, JUDGES.md (setup guide),
+  PRIVACY.md, TERMS.md, notes/devpost.md (form text), skill/stillfixed/SKILL.md.
+- Detail: ~/.claude/agents/hackathon-team/status.md.
 
 ## Next action
-Get the failing output (npm test, deploy, install --upgrade, or forge logs) and fix it.
+User: category choice, "What I learned" in own words, video (on the user's go), then fill in
+Devpost by hand and Submit by 20 Dec. Do not change production until judging ends (3 Feb 2027).
 
 ## Environment
 - App folder: C:\Users\nanda\dev\stillfixed
