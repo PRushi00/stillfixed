@@ -1,42 +1,37 @@
-# Forge Hello World
+# StillFixed
 
-This project contains a Forge app written in Javascript that displays `Hello World!` in a Jira issue panel. 
+**Every fix comes with a warranty.** StillFixed is a Forge app for Jira. Some days after a ticket
+closes, it asks the person who raised it: "Is it still fixed?" One click answers.
 
-See [developer.atlassian.com/platform/forge/](https://developer.atlassian.com/platform/forge) for documentation and tutorials explaining Forge.
+- **Yes:** the fix is confirmed.
+- **Partly:** the person who fixed it is told.
+- **No:** the ticket reopens and goes back to whoever fixed it. If nobody acts, it escalates one
+  level at a time until someone does, and shows as stuck at the top.
 
-## Requirements
+Teams count work as done when the ticket closes, but nobody checks that the problem went away.
+Failed fixes come back as new tickets and stay invisible. StillFixed makes them visible, for
+fixes done by people and by AI agents alike.
 
-See [Set up Forge](https://developer.atlassian.com/platform/forge/set-up-forge/) for instructions to get set up.
+Built for the Atlassian Codegeist 2026 hackathon by one developer.
 
-## Quick start
+## Try it
 
-- Modify your app frontend by editing the `src/frontend/index.jsx` file.
+- **Install and test:** follow [JUDGES.md](JUDGES.md). It has the install link and a five-minute
+  walkthrough using **Try it**, which creates one labelled sample ticket.
+- **What it adds to Jira:** a panel on every ticket, a **StillFixed team** page per project,
+  **My confirmations** in the Apps menu, project settings, a read-only **Rovo agent**, and the same
+  five read-only tools over **MCP** (`rovo:mcp`).
+- **Permissions:** `read:jira-work`, `write:jira-work`, `storage:app`. No calls outside Atlassian.
 
-- Modify your app backend by editing the `src/resolvers/index.js` file to define resolver functions. See [Forge resolvers](https://developer.atlassian.com/platform/forge/runtime-reference/custom-ui-resolver/) for documentation on resolver functions.
+## For developers
 
-- Build and deploy your app by running:
-```
-forge deploy
-```
-
-- Install your app in an Atlassian site by running:
-```
-forge install
-```
-
-- Develop your app by running `forge tunnel` to proxy invocations locally:
-```
-forge tunnel
-```
-
-### Notes
-- Use the `forge deploy` command when you want to persist code changes.
-- Use the `forge install` command when you want to install the app on a new site.
-- Once the app is installed on a site, the site picks up the new app changes you deploy without needing to rerun the install command.
-
-## Support
-
-See [Get help](https://developer.atlassian.com/platform/forge/get-help/) for how to get help and provide feedback.
+- Decision logic lives in `src/logic/` as plain JavaScript with no Forge imports, covered by unit
+  tests: `npm test` (Node's built-in test runner).
+- Forge wiring: `src/index.js`, resolvers in `src/resolvers/`, screens in `src/frontend/`
+  (UI Kit), the Rovo actions in `src/rovo.js`, and `manifest.yml`.
+- To run your own copy: `forge register`, `forge deploy`, `forge install`
+  ([Forge setup](https://developer.atlassian.com/platform/forge/set-up-forge/)).
+- `skill/stillfixed/SKILL.md` tells an AI agent how to use StillFixed's MCP tools.
 
 ## Data and privacy
 
