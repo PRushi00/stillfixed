@@ -32,6 +32,7 @@ Built for the Atlassian Codegeist 2026 hackathon by one developer.
 - To run your own copy: `forge register`, `forge deploy`, `forge install`
   ([Forge setup](https://developer.atlassian.com/platform/forge/set-up-forge/)).
 - `skill/stillfixed/SKILL.md` tells an AI agent how to use StillFixed's MCP tools.
+- License: [MIT](LICENSE).
 
 ## Data and privacy
 

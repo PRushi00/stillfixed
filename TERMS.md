@@ -51,7 +51,8 @@ its data then is described in the privacy policy.
 
 ## 7. Ownership
 
-StillFixed and its code belong to its developer. Your Jira data stays yours.
+StillFixed and its code belong to its developer. The source code is published under the
+[MIT License](LICENSE). Your Jira data stays yours.
 
 ## 8. Contact
 
