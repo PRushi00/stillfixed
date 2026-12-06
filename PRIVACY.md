@@ -2,8 +2,8 @@
 
 Last updated: 6 December 2026
 
-StillFixed is a Forge app for Jira Cloud. It was built by one independent developer, Nandan
-Paruchuri, for the Atlassian Codegeist 2026 hackathon. In this policy, "we" means that developer.
+StillFixed is a Forge app for Jira Cloud. It was built by one independent developer, Paruchuri
+Nandan Naga Rushi, for the Atlassian Codegeist 2026 hackathon. In this policy, "we" means that developer.
 Contact: nandanparuchuri2008@gmail.com
 
 **We, not Atlassian, are responsible for the privacy, security and integrity of the data that

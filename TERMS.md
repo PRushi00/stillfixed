@@ -3,7 +3,7 @@
 Last updated: 6 December 2026
 
 These terms cover your use of StillFixed, a Forge app for Jira Cloud. It was built by one
-independent developer, Nandan Paruchuri, for the Atlassian Codegeist 2026 hackathon ("we"). By installing StillFixed
+independent developer, Paruchuri Nandan Naga Rushi, for the Atlassian Codegeist 2026 hackathon ("we"). By installing StillFixed
 on a Jira site, or by using it on a site where it is installed, you agree to these terms and to the
 [StillFixed privacy policy](PRIVACY.md).
 
