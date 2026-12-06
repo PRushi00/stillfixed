@@ -40,6 +40,8 @@ See [Get help](https://developer.atlassian.com/platform/forge/get-help/) for how
 
 ## Data and privacy
 
+By installing or using StillFixed you agree to the [end-user terms](TERMS.md). The full [privacy policy](PRIVACY.md) covers storage location, logs, Rovo and what happens on uninstall. Short version:
+
 What StillFixed stores, all in Forge storage (the app's own key-value store, hosted by Atlassian; scope `storage:app`). Nothing is sent outside Atlassian: the app makes no external network calls.
 
 - **Atlassian account ids** of the person who raised a ticket, the person who fixed it, the person currently chased on the escalation ladder, whoever answered or re-routed, the people picked in project settings (Level 2/3, AI agent accounts), and the person who raised a root-cause ticket. Account ids are also part of storage key names (`ask#<accountId>#…`, `req#<accountId>#…`).
