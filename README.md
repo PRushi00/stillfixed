@@ -16,6 +16,7 @@ Built for the Atlassian Codegeist 2026 hackathon by one developer.
 
 ## Try it
 
+- **Demo video (4:49):** https://www.youtube.com/watch?v=C_-D0CtMNk4
 - **Install and test:** follow [JUDGES.md](JUDGES.md). It has the install link and a five-minute
   walkthrough using **Try it**, which creates one labelled sample ticket.
 - **What it adds to Jira:** a panel on every ticket, a **StillFixed team** page per project,
