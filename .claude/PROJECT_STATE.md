@@ -1,7 +1,7 @@
 # PROJECT STATE - StillFixed (Codegeist 2026)
 
 Read this at the start of every session. Update it at every milestone.
-Last updated: 7 Dec 2026.
+Last updated: 7 Dec 2026 (submitted).
 
 ## Goal
 A Forge app for Jira that, days after a ticket closes, asks the person who raised
@@ -69,11 +69,17 @@ Submission prep (updated 6 Dec 2026). App complete: all SPEC tiers built and ver
   af_bella .4 blend, speed 0.93, pitch +1.2 st (tts.py). Built by `python build.py` in demo/.
 - Upload text, chapters and sources: demo/YOUTUBE.md. Dev site test wait cleared (7 Dec).
 
+## Submitted (7 Dec 2026)
+- Devpost entry submitted by the user: https://devpost.com/software/stillfixed-2idpb3
+  Category: Apps for Business Teams. Bonus: Best Agents - Rovo/Assignable agents.
+- Video https://www.youtube.com/watch?v=C_-D0CtMNk4 (public, 4:50). Thumbnail and gallery image set.
+- Official rules checked first-hand on 7 Dec (notes/01-platform.md section 7).
+- Edits are still allowed until the deadline (22 Dec 2026 12:00 PM PT); none planned.
+
 ## Next action
-User: upload the video to YouTube (Public), choose the category, write "What I learned" in own
-words, re-read the live rules and form, fill in Devpost by hand and Submit by 20 Dec.
-Do not change production until judging ends (3 Feb 2027). Then revoke the Forge token and delete
-the FORGE_ user variables.
+Wait. Judging 5 Jan - 3 Feb 2027; winners on or around 15 Feb 2027.
+Do not change production, the install link, the repo's JUDGES.md or the YouTube video until judging
+ends (3 Feb 2027). After that: revoke the Forge token and delete the FORGE_ user variables.
 
 ## Environment
 - App folder: C:\Users\nanda\dev\stillfixed
