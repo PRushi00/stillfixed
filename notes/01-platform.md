@@ -312,6 +312,17 @@ Source: https://developer.atlassian.com/platform/forge/ui-kit/
 
 ## 7. Codegeist rules - verification status
 
+**Update 7 Dec 2026: the official rules page (codegeist2026.devpost.com/rules) loaded in the
+built-in browser and was checked first-hand against the entry.** Verified: submission period
+27 Oct 2026 9:00 am PT to 22 Dec 2026 12:00 pm PT; judging 5 Jan to 3 Feb 2027; five criteria
+(Technological Implementation, Design, Potential Impact, Innovation/Idea, Presentation), ties
+broken in that order; video under 5 minutes, public on YouTube, shows the app working, no
+third-party trademarks or copyrighted material without permission; install link plus full
+setup instructions required; Best Agents covers apps with `rovo:agent` or reusable
+`rovo:action` modules; a submission can win one grand prize and one bonus prize; entrants must
+be of age of majority at entry. No rule on AI coding tools was found on the page. The notes
+below are the earlier, second-hand picture.
+
 **I could not read the official rules.** `codegeist2026.devpost.com` and `/rules`
 return a bot-check page (HTTP 403) to both my fetch tool and the built-in browser.
 I do not bypass bot checks. Everything below comes from the brief plus third-party
