@@ -1,0 +1,11 @@
+{
+  "name": "stillfixed-demo",
+  "private": true,
+  "description": "Builds the StillFixed demo video (python build.py). Not part of the Forge app.",
+  "scripts": {
+    "articles": "node capture-articles.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

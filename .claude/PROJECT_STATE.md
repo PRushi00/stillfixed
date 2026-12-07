@@ -1,7 +1,7 @@
 # PROJECT STATE - StillFixed (Codegeist 2026)
 
 Read this at the start of every session. Update it at every milestone.
-Last updated: 16 Nov 2026.
+Last updated: 7 Dec 2026.
 
 ## Goal
 A Forge app for Jira that, days after a ticket closes, asks the person who raised
@@ -64,9 +64,16 @@ Submission prep (updated 6 Dec 2026). App complete: all SPEC tiers built and ver
   PRIVACY.md, TERMS.md, notes/devpost.md (form text), skill/stillfixed/SKILL.md.
 - Detail: ~/.claude/agents/hackathon-team/status.md.
 
+## Demo video (done 7 Dec 2026)
+- demo/out/build/stillfixed-demo.mp4: 4:49, 1080p, captions burned in. Voice: Kokoro, af_heart .6 +
+  af_bella .4 blend, speed 0.93, pitch +1.2 st (tts.py). Built by `python build.py` in demo/.
+- Upload text, chapters and sources: demo/YOUTUBE.md. Dev site test wait cleared (7 Dec).
+
 ## Next action
-User: category choice, "What I learned" in own words, video (on the user's go), then fill in
-Devpost by hand and Submit by 20 Dec. Do not change production until judging ends (3 Feb 2027).
+User: upload the video to YouTube (Public), choose the category, write "What I learned" in own
+words, re-read the live rules and form, fill in Devpost by hand and Submit by 20 Dec.
+Do not change production until judging ends (3 Feb 2027). Then revoke the Forge token and delete
+the FORGE_ user variables.
 
 ## Environment
 - App folder: C:\Users\nanda\dev\stillfixed

@@ -1,0 +1,563 @@
+<!doctype html>
+<!-- Illustrated scenes for the demo video. Opened headless by render-scenes.mjs as scenes.html?s=<section>.
+     The renderer injects window.__T = {dur, t: [line starts], d: [line durations]} (seconds, relative to
+     the section start, from build.py), so every picture changes on the narration line it illustrates.
+     All motion is Web Animations / CSS animations, so the renderer can step time frame by frame.
+     Words are carried by the burned-in captions; on-screen text is kept to short keywords. -->
+<html><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #0a1330; color: #fff; }
+  #bg { position: absolute; inset: 0; overflow: hidden;
+        background: radial-gradient(1100px 760px at 12% 18%, var(--b1) 0%, transparent 62%),
+                    radial-gradient(1000px 720px at 88% 84%, var(--b2) 0%, transparent 62%),
+                    linear-gradient(140deg, #0a1330 0%, #111a3d 55%, #0d1230 100%); }
+  #bg::after { content: ''; position: absolute; inset: 0; opacity: .35;
+               background-image: radial-gradient(rgba(255,255,255,.09) 1.2px, transparent 1.3px); background-size: 34px 34px; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; }
+  #stage { position: absolute; inset: 0; }
+  .a { position: absolute; }
+  .c { translate: -50% -50%; }
+  .big { font-weight: 800; font-size: 96px; letter-spacing: -1px; text-shadow: 0 6px 30px rgba(0,0,0,.45); white-space: nowrap; }
+  .mid { font-weight: 700; font-size: 54px; text-shadow: 0 4px 20px rgba(0,0,0,.4); white-space: nowrap; }
+  .small { font-weight: 600; font-size: 34px; color: #c9d3ea; white-space: nowrap; }
+  .y { color: #ffd84d; } .g { color: #5ee08a; } .r { color: #ff6b6b; }
+  .tag { padding: 10px 26px; border-radius: 999px; font-weight: 700; font-size: 30px; background: rgba(255,255,255,.1);
+         border: 2px solid rgba(255,255,255,.25); white-space: nowrap; }
+  .ticket { width: 520px; background: #fff; color: #172b4d; border-radius: 20px; padding: 26px 30px 24px;
+            box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .ticket .k { font-size: 24px; font-weight: 700; color: #0c66e4; display: flex; align-items: center; gap: 10px; }
+  .ticket .k i { width: 26px; height: 26px; border-radius: 6px; background: #e5484d; display: inline-block; }
+  .ticket .t { font-size: 34px; font-weight: 700; margin: 10px 0 16px; line-height: 1.2; }
+  .ticket .p { display: inline-block; font-size: 22px; font-weight: 700; padding: 5px 14px; border-radius: 6px;
+               background: #dcfff1; color: #216e4e; text-transform: uppercase; }
+  .ticket.sm { width: 300px; padding: 16px 18px; border-radius: 14px; }
+  .ticket.sm .k { font-size: 16px; } .ticket.sm .k i { width: 16px; height: 16px; border-radius: 4px; }
+  .ticket.sm .t { font-size: 20px; margin: 6px 0 10px; } .ticket.sm .p { font-size: 14px; padding: 3px 9px; }
+  .stamp { border: 8px solid; border-radius: 14px; padding: 4px 22px; font-weight: 900; font-size: 64px; letter-spacing: 4px;
+           rotate: -12deg; text-transform: uppercase; background: rgba(255,255,255,.85); white-space: nowrap; }
+  .stamp.sm { border-width: 4px; font-size: 22px; padding: 1px 10px; border-radius: 8px; letter-spacing: 1px; }
+  .stamp.green { color: #1f8a4c; border-color: #1f8a4c; } .stamp.red { color: #d63b3b; border-color: #d63b3b; }
+  .browser { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+  .browser .bar { height: 54px; background: #eef1f6; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+  .browser .bar b { width: 14px; height: 14px; border-radius: 50%; background: #ff5f57; display: inline-block; }
+  .browser .bar b:nth-child(2) { background: #febc2e; } .browser .bar b:nth-child(3) { background: #28c840; }
+  .browser .url { margin-left: 14px; flex: 1; height: 34px; border-radius: 17px; background: #fff; color: #44546f;
+                  font-size: 19px; display: flex; align-items: center; padding: 0 18px; }
+  .browser .body { padding: 18px 10px 6px; overflow: hidden; }
+  .browser .body img { display: block; }
+  .credit { font-size: 22px; color: #aab6d3; white-space: nowrap; }
+  .card { background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.16); border-radius: 26px; }
+  svg { overflow: visible; }
+</style></head>
+<body><div id="bg"></div><div id="stage"></div>
+<script>
+const T = window.__T || { dur: 20, t: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], d: Array(12).fill(3) };
+const D = T.dur, S = T.t, scene = new URLSearchParams(location.search).get('s');
+const stage = document.getElementById('stage'), bg = document.getElementById('bg');
+
+// ---- helpers --------------------------------------------------------------------------------
+function el(html, x, y, parent = stage) {
+  const t = document.createElement('template'); t.innerHTML = html.trim();
+  const e = t.content.firstChild; if (x != null) { e.style.left = x + 'px'; e.style.top = y + 'px'; }
+  parent.appendChild(e); return e;
+}
+const clamp = (v) => Math.min(1, Math.max(0, v));
+// keys(el, [[t, {props}, easing?], ...]): one animation over the whole scene, values held before and after.
+function keys(e, frames) {
+  const k = [{ offset: 0, ...frames[0][1] }];
+  for (const [t, p, ease] of frames) k.push({ offset: clamp(t / D), ...p, ...(ease ? { easing: ease } : {}) });
+  k.push({ offset: 1, ...frames[frames.length - 1][1] });
+  for (let i = 1; i < k.length; i++) if (k[i].offset < k[i - 1].offset) k[i].offset = k[i - 1].offset;
+  e.animate(k, { duration: D * 1000, fill: 'both' });
+}
+const BACK = 'cubic-bezier(.34,1.56,.64,1)', OUT = 'cubic-bezier(.2,.8,.2,1)';
+const ENTER = { fade: 'none', up: 'translateY(60px)', down: 'translateY(-60px)', left: 'translateX(-140px)',
+                right: 'translateX(140px)', pop: 'scale(.3)', slam: 'scale(2.4)', zoom: 'scale(1.25)' };
+// life: hidden until a, enters, stays, leaves at b (b null = stays to the end).
+function life(e, a, b = null, enter = 'fade', exit = 'fade', ein = .55, eout = .45) {
+  const f = [[0, { opacity: 0, transform: ENTER[enter] }],
+             [a, { opacity: 0, transform: ENTER[enter] }, enter === 'pop' || enter === 'slam' ? BACK : OUT],
+             [a + (enter === 'slam' ? .3 : ein), { opacity: 1, transform: 'none' }]];
+  if (b != null) f.push([b - eout, { opacity: 1, transform: 'none' }, 'ease-in'], [b, { opacity: 0, transform: ENTER[exit] }]);
+  keys(e, f); return e;
+}
+function loop(e, frames, period, opts = {}) {
+  e.animate(frames, { duration: period * 1000, iterations: Infinity, easing: 'ease-in-out', ...opts }); return e;
+}
+function group(x = 0, y = 0, parent = stage) { return el(`<div class="a" style="width:0;height:0"></div>`, x, y, parent); }
+function blobs(c1, c2, c3) {
+  bg.style.setProperty('--b1', c1); bg.style.setProperty('--b2', c2);
+  [[c3, 300, 200, 700], [c1, 1500, 250, 600], [c2, 900, 800, 650]].forEach(([c, x, y, s], i) => {
+    const b = el(`<div class="blob" style="background:${c};width:${s}px;height:${s}px;left:${x - s / 2}px;top:${y - s / 2}px"></div>`, null, null, bg);
+    loop(b, [{ transform: 'translate(0,0)' }, { transform: `translate(${i % 2 ? -120 : 140}px, ${i ? 90 : -80}px)` }], 9 + i * 2, { direction: 'alternate' });
+  });
+}
+
+// ---- illustrations (flat SVG) -----------------------------------------------------------------
+function person({ shirt = '#0c66e4', skin = '#f2c29b', hair = '#3b2a20', pants = '#1e2a44', pose = 'stand', cap = null, sc = 1 } = {}) {
+  const arms = pose === 'shrug'
+    ? `<path d="M30 92 L4 70 L-6 36" stroke="${shirt}" stroke-width="20" stroke-linecap="round" fill="none"/><path d="M90 92 L116 70 L126 36" stroke="${shirt}" stroke-width="20" stroke-linecap="round" fill="none"/>
+       <circle cx="-6" cy="32" r="10" fill="${skin}"/><circle cx="126" cy="32" r="10" fill="${skin}"/>`
+    : `<g class="armL" style="transform-box:fill-box;transform-origin:50% 8%"><rect x="12" y="82" width="20" height="84" rx="10" fill="${shirt}"/><circle cx="22" cy="170" r="10" fill="${skin}"/></g>
+       <g class="armR" style="transform-box:fill-box;transform-origin:50% 8%"><rect x="88" y="82" width="20" height="84" rx="10" fill="${shirt}"/><circle cx="98" cy="170" r="10" fill="${skin}"/></g>`;
+  const capSvg = cap ? `<path d="M32 30 q28 -34 56 0 z" fill="${cap}"/><rect x="58" y="22" width="40" height="9" rx="4" fill="${cap}"/>` : '';
+  return `<svg width="${120 * sc}" height="${270 * sc}" viewBox="-14 0 148 270">
+    <g class="legL" style="transform-box:fill-box;transform-origin:50% 0"><rect x="36" y="168" width="22" height="92" rx="11" fill="${pants}"/><ellipse cx="44" cy="262" rx="17" ry="8" fill="#0d1426"/></g>
+    <g class="legR" style="transform-box:fill-box;transform-origin:50% 0"><rect x="62" y="168" width="22" height="92" rx="11" fill="${pants}"/><ellipse cx="76" cy="262" rx="17" ry="8" fill="#0d1426"/></g>
+    <rect x="28" y="74" width="64" height="108" rx="30" fill="${shirt}"/>
+    <rect x="52" y="62" width="16" height="16" fill="${skin}"/>
+    <circle cx="60" cy="40" r="27" fill="${skin}"/>
+    <path d="M33 40 q-2 -32 27 -32 q29 0 27 32 q-6 -15 -27 -15 q-21 0 -27 15z" fill="${hair}"/>
+    <circle cx="51" cy="44" r="3" fill="#1e2a44"/><circle cx="69" cy="44" r="3" fill="#1e2a44"/>
+    ${pose === 'shrug' ? '<path d="M50 56 q10 -4 20 0" stroke="#1e2a44" stroke-width="3" fill="none" stroke-linecap="round"/>'
+                       : '<path d="M50 54 q10 7 20 0" stroke="#1e2a44" stroke-width="3" fill="none" stroke-linecap="round"/>'}
+    ${capSvg}${arms}</svg>`;
+}
+function walk(e, period = .6) {
+  const q = (c) => e.querySelector(c);
+  loop(q('.legL'), [{ transform: 'rotate(-16deg)' }, { transform: 'rotate(16deg)' }], period, { direction: 'alternate' });
+  loop(q('.legR'), [{ transform: 'rotate(16deg)' }, { transform: 'rotate(-16deg)' }], period, { direction: 'alternate' });
+  if (q('.armL')) { loop(q('.armL'), [{ transform: 'rotate(14deg)' }, { transform: 'rotate(-14deg)' }], period, { direction: 'alternate' });
+                    loop(q('.armR'), [{ transform: 'rotate(-14deg)' }, { transform: 'rotate(14deg)' }], period, { direction: 'alternate' }); }
+}
+// legs swing only while walking: wins = [[from, to], ...] in scene seconds
+function stride(e, wins, half = .3) {
+  ['.legL', '.legR'].forEach((c, j) => {
+    const f = [];
+    wins.forEach(([a, b]) => {
+      f.push([a, { transform: 'rotate(0deg)' }]);
+      for (let t = a + half / 2, k = 1; t < b; t += half, k = -k) f.push([t, { transform: `rotate(${(j ? -16 : 16) * k}deg)` }]);
+      f.push([b, { transform: 'rotate(0deg)' }]);
+    });
+    keys(e.querySelector(c), f);
+  });
+}
+const CAR = `<svg width="520" height="230" viewBox="0 0 520 230">
+  <ellipse cx="260" cy="212" rx="240" ry="12" fill="rgba(0,0,0,.35)"/>
+  <path d="M30 150 Q30 112 70 104 L140 96 L200 40 Q214 26 240 26 L350 28 Q374 30 392 52 L438 98 Q492 106 500 140 L500 168 Q500 182 486 182 L44 182 Q30 182 30 168Z" fill="#e5484d"/>
+  <path d="M214 46 Q222 38 240 38 L300 38 L300 98 L156 98Z" fill="#bfe3ff"/><path d="M314 38 L348 38 Q366 40 378 56 L414 98 L314 98Z" fill="#bfe3ff"/>
+  <rect x="300" y="38" width="14" height="60" fill="#e5484d"/><rect x="470" y="122" width="26" height="14" rx="5" fill="#ffd84d"/>
+  <rect x="34" y="128" width="20" height="12" rx="4" fill="#ff9f9f"/><rect x="250" y="114" width="34" height="8" rx="4" fill="#b8323a"/>
+  <g class="w"><circle cx="130" cy="182" r="38" fill="#1e2a44"/><circle cx="130" cy="182" r="17" fill="#c9d3e3"/><rect x="127" y="148" width="6" height="68" fill="#1e2a44"/></g>
+  <g class="w"><circle cx="400" cy="182" r="38" fill="#1e2a44"/><circle cx="400" cy="182" r="17" fill="#c9d3e3"/><rect x="397" y="148" width="6" height="68" fill="#1e2a44"/></g></svg>`;
+let gid = 0;
+const SHIELD = (w, label = '', c1 = '#5ee08a', c2 = '#1f8a4c') => { const id = 'sg' + gid++; return `<svg width="${w}" height="${w * 1.15}" viewBox="0 0 100 115">
+  <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+  <path d="M50 4 L92 19 V52 C92 80 72 100 50 110 C28 100 8 80 8 52 V19 Z" fill="url(#${id})" stroke="#fff" stroke-width="4"/>
+  <path d="M30 ${label ? 50 : 56} L45 ${label ? 65 : 71} L72 ${label ? 34 : 40}" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  ${label ? `<text x="50" y="88" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${label}</text>` : ''}</svg>`; };
+const LOGO = (w) => SHIELD(w, '', '#4c9aff', '#0c66e4');
+const ticket = (k, t, p = 'Done', cls = '', pill = '') =>
+  `<div class="ticket ${cls}">${k ? `<div class="k"><i></i>${k}</div>` : ''}<div class="t">${t}</div>${p ? `<span class="p" style="${pill}">${p}</span>` : ''}</div>`;
+const PEOPLE = [['#0c66e4', '#f2c29b', '#3b2a20'], ['#8f4ad8', '#c98d62', '#1b1b1b'], ['#1f8a4c', '#8d5a3b', '#2b1a10']];
+function browser(url, img, w, title = '', bodyH = 0) {
+  return `<div class="browser" style="width:${w}px"><div class="bar"><b></b><b></b><b></b><div class="url">🔒&nbsp; ${url}</div></div>
+    <div class="body" style="${bodyH ? `height:${bodyH}px` : ''}">${!title ? '' : title.endsWith('.png') ? `<img src="out/art/${title}" style="height:56px;margin:0 0 10px 18px">`
+      : `<div style="position:relative;z-index:1;background:#fff;margin:-18px -10px 10px;padding:22px 28px 8px;border-bottom:1px solid #a2a9b1;font:44px 'Linux Libertine','Georgia','Times New Roman',serif;color:#202122">${title}</div>`}
+    <img class="shot" src="out/art/${img}" style="width:${w - 20}px"></div></div>`;
+}
+
+// ---- scenes ---------------------------------------------------------------------------------
+const SCENES = {
+  // 1. Hook: everywhere, problems get marked fixed; one closes; people move on; did it work?
+  1() {
+    blobs('#1d3b8f', '#3c1f73', '#0c66e4');
+    const city = group();
+    const B = [[140, 380, 150], [320, 300, 130], [480, 420, 170], [700, 250, 150], [900, 360, 140], [1080, 280, 170],
+               [1300, 400, 140], [1480, 320, 160], [1680, 390, 150], [1840, 300, 140]];
+    B.forEach(([x, h, w], i) => {
+      const b = el(`<div class="a" style="width:${w}px;height:${h}px;border-radius:10px 10px 0 0;
+        background:linear-gradient(#2a4685,#1a2c58);box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)"></div>`, x - w / 2, 880 - h, city);
+      for (let r = 0; r < Math.floor(h / 56); r++) for (let c = 0; c < Math.floor((w - 10) / 40); c++)
+        el(`<div class="a" style="width:22px;height:30px;border-radius:4px;background:${(r * 7 + c * 3 + i) % 5 ? '#ffd84d' : '#3a5590'};opacity:${(r + c + i) % 3 ? .85 : .5}"></div>`, 14 + c * 40, 20 + r * 56, b);
+      life(b, .05 * i, null, 'up', 'fade', .7);
+    });
+    el(`<div class="a" style="width:1920px;height:12px;background:#2a4685"></div>`, 0, 880, city);
+    // tickets popping up over the city, each stamped "fixed"
+    const P = [[260, 190], [600, 140], [980, 160], [1380, 130], [1720, 180], [430, 450], [820, 400], [1180, 430], [1580, 450],
+               [150, 560], [1000, 620], [700, 640], [1420, 650], [1780, 580]];
+    const names = ['Wi-Fi down', 'Printer jam', 'Login fails', 'App crash', 'Slow laptop', 'Email stuck', 'VPN drops'];
+    P.forEach(([x, y], i) => {
+      const a = S[0] + i * .27, g = group(x, y, city);
+      const tk = el(`<div class="a c">${ticket('', names[i % 7], '', 'sm')}</div>`, 0, 0, g);
+      tk.firstChild.style.width = '210px';
+      life(tk, a, null, 'pop', 'fade', .45);
+      life(el(`<div class="a c stamp sm green">Fixed ✓</div>`, 40, 26, g), a + .35, null, 'slam');
+    });
+    keys(city, [[S[1] - .1, { opacity: 1, transform: 'none' }], [S[1] + .6, { opacity: 0, transform: 'scale(.92)' }]]);
+    // the one ticket we follow
+    const one = group(960, 470);
+    life(el(`<div class="a c">${ticket('ITS-6313', 'VPN drops every afternoon', 'Done')}</div>`, 0, 0, one), S[1], null, 'pop');
+    life(el(`<div class="a c stamp green" style="font-size:66px">Closed</div>`, 200, 95, one), S[1] + .55, null, 'slam');
+    keys(one, [[S[2], { transform: 'none' }], [S[2] + .9, { transform: 'translate(-560px, 120px) scale(.55)' }, OUT],
+               [S[3] - .3, { transform: 'translate(-560px, 120px) scale(.55)' }], [S[3] + .6, { transform: 'translate(0, 170px) scale(.9)' }, OUT]]);
+    // everyone moves on: people walk off to the right
+    PEOPLE.forEach(([sh, sk, hr], i) => {
+      const p = el(`<div class="a">${person({ shirt: sh, skin: sk, hair: hr })}</div>`, 860 + i * 170, 560);
+      walk(p);
+      keys(p, [[S[2] - .2, { opacity: 0, transform: 'translateX(-80px)' }], [S[2] + .2, { opacity: 1, transform: 'translateX(0)' }],
+               [S[3], { opacity: 1, transform: 'translateX(760px)' }], [S[3] + .2, { opacity: 0, transform: 'translateX(800px)' }]]);
+    });
+    // the question
+    life(el(`<div class="a c big" style="font-size:120px">Closed.</div>`, 960, 200), S[3], null, 'up');
+    life(el(`<div class="a c big y" style="font-size:120px">But is it fixed?</div>`, 960, 350), S[3] + 1.2, null, 'up');
+    const q = el(`<div class="a c" style="font-size:130px">❓</div>`, 1340, 620);
+    life(q, S[3] + 1.8, null, 'pop');
+    loop(q, [{ rotate: '-8deg' }, { rotate: '8deg' }], .9, { direction: 'alternate' });
+  },
+
+  // 2. The printer warranty story, then StillFixed, Jira, tickets, a warranty on each ticket.
+  2() {
+    blobs('#1d3b8f', '#14535a', '#0c66e4');
+    const A = group(); keys(A, [[S[6] - .5, { opacity: 1 }], [S[6], { opacity: 0 }]]);
+    // the office: floor, window, desk, plant
+    const office = group(0, 0, A); life(office, 0, null, 'fade', 'fade', .6);
+    el(`<div class="a" style="width:1920px;height:250px;background:linear-gradient(#22305c,#172246)"></div>`, 0, 830, office);
+    el(`<div class="a" style="width:220px;height:150px;border:12px solid #3b5590;border-radius:12px;background:linear-gradient(#5b8de0,#2c4f9e)">
+      <div style="position:absolute;left:50%;top:0;bottom:0;width:10px;margin-left:-5px;background:#3b5590"></div>
+      <div style="position:absolute;top:50%;left:0;right:0;height:10px;margin-top:-5px;background:#3b5590"></div></div>`, 380, 180, office);
+    el(`<div class="a" style="width:560px;height:26px;border-radius:8px;background:#8a6a4a"></div>`, 680, 718, office);
+    el(`<div class="a" style="width:22px;height:86px;background:#6b5038"></div>`, 710, 744, office);
+    el(`<div class="a" style="width:22px;height:86px;background:#6b5038"></div>`, 1188, 744, office);
+    el(`<div class="a" style="font-size:110px">🪴</div>`, 470, 700, office);
+    life(el(`<div class="a c tag">The office</div>`, 960, 90, A), S[0], S[3], 'down');
+    // the printer on the desk; its light and screen show when it is broken
+    const P = group(960, 590, A); life(P, S[0], null, 'pop');
+    el(`<div class="a c"><svg width="400" height="250" viewBox="0 0 400 250">
+      <rect x="90" y="-30" width="220" height="44" fill="#fff"/><rect x="70" y="0" width="260" height="40" rx="8" fill="#c9d3e3"/>
+      <rect x="0" y="30" width="400" height="190" rx="26" fill="#e7ecf5"/><rect x="0" y="150" width="400" height="70" rx="20" fill="#c9d3e3"/>
+      <rect x="60" y="170" width="280" height="16" rx="8" fill="#2a3450"/><rect x="250" y="60" width="120" height="56" rx="10" fill="#1e2a44"/>
+      <rect x="40" y="70" width="150" height="14" rx="7" fill="#c9d3e3"/><rect x="40" y="96" width="110" height="14" rx="7" fill="#c9d3e3"/>
+      <rect x="20" y="218" width="40" height="18" rx="4" fill="#9aa5bb"/><rect x="340" y="218" width="40" height="18" rx="4" fill="#9aa5bb"/></svg></div>`, 0, 0, P);
+    const broken = [[S[1] + .4, S[2] + 2.4], [S[4] + 1.4, S[5] + 3.6]];
+    const led = el(`<div class="a c" style="width:20px;height:20px;border-radius:50%;background:#5ee08a"></div>`, 70, -37, P);
+    keys(led, broken.flatMap(([a, b]) => [[a - .01, { background: '#5ee08a' }], [a, { background: '#ff4d4d' }],
+                                         [b - .01, { background: '#ff4d4d' }], [b, { background: '#5ee08a' }]]));
+    const ready = el(`<div class="a c" style="font:800 16px 'Segoe UI';color:#5ee08a">READY</div>`, 127, -37, P);
+    keys(ready, broken.flatMap(([a, b]) => [[a - .01, { opacity: 1 }], [a, { opacity: 0 }], [b - .01, { opacity: 0 }], [b, { opacity: 1 }]]));
+    broken.forEach(([a, b]) => {
+      life(el(`<div class="a c" style="font:800 16px 'Segoe UI';color:#ff6b6b">ERROR</div>`, 127, -37, P), a, b, 'fade', 'fade', .1, .1);
+      life(el(`<div class="a c" style="font-size:90px">⚠️</div>`, 760, 420, A), a + .1, b, 'pop');
+      [0, 1, 2].forEach((i) => {
+        const puff = el(`<div class="a" style="width:${60 + i * 22}px;height:${60 + i * 22}px;border-radius:50%;background:#8a93a8"></div>`, 1000 + i * 40, 420 - i * 60, A);
+        keys(puff, [[a + i * .25, { opacity: 0, transform: 'scale(.3)' }], [a + .5 + i * .25, { opacity: .8, transform: 'scale(1)' }],
+                    [a + 2.0, { opacity: .6, transform: 'scale(1.2)' }], [a + 2.5, { opacity: 0, transform: 'scale(1.3)' }]]);
+      });
+    });
+    // printed pages: working, fixed, fixed again
+    const sheet = (t) => {
+      const s = el(`<div class="a c" style="width:200px;height:110px;border-radius:4px;box-shadow:0 6px 16px rgba(0,0,0,.3);
+        background:#fff repeating-linear-gradient(#fff 0 18px,#cfd6e4 18px 22px) 20px 16px / 160px 80px no-repeat"></div>`, 0, 112, P);
+      keys(s, [[t, { opacity: 0, transform: 'translateY(-40px) scaleY(.2)' }], [t + .6, { opacity: 1, transform: 'none' }, OUT],
+               [t + 1.6, { opacity: 1, transform: 'none' }], [t + 2.1, { opacity: 0, transform: 'translateY(20px)' }]]);
+    };
+    sheet(S[0] + .3); sheet(S[2] + 2.6); sheet(S[5] + 3.8);
+    life(el(`<div class="a c stamp sm green" style="font-size:40px">Fixed ✓</div>`, 1010, 655, A), S[2] + 2.5, S[4] + 1.4, 'slam');
+    life(el(`<div class="a c stamp sm red" style="font-size:40px">Same problem</div>`, 1010, 655, A), S[4] + 1.6, S[5] + 3.6, 'slam');
+    life(el(`<div class="a c stamp green" style="font-size:56px">No charge</div>`, 950, 655, A), S[5] + 3.9, null, 'slam');
+    // someone in the office calls the manufacturer (twice)
+    const worker = el(`<div class="a">${person({ shirt: '#8f4ad8', skin: '#c98d62', hair: '#1b1b1b', sc: 1.3 })}</div>`, 250, 480, A);
+    life(worker, S[0] + .4, null, 'left');
+    [[S[1] + .2, S[2] + .4, 'Our printer stopped working!'], [S[4] + 2.0, S[5] + .8, "It's back. Still under warranty!"]].forEach(([a, b, txt]) => {
+      life(el(`<div class="a" style="font-size:60px">📞</div>`, 372, 520, A), a, b, 'pop');
+      life(el(`<div class="a c" style="background:#fff;color:#172b4d;font:700 28px 'Segoe UI';padding:14px 24px;border-radius:22px;white-space:nowrap;
+        box-shadow:0 12px 30px rgba(0,0,0,.35)">${txt}</div>`, 330, 420, A), a + .2, b, 'pop');
+    });
+    // the manufacturer's service centre, where the technician comes from
+    const maker = el(`<div class="a"><svg width="300" height="380" viewBox="0 0 300 380">
+      <path d="M0 120 L60 70 V120 L120 70 V120 L180 70 V120 L240 70 V120 L300 70 V380 H0Z" fill="#2c3f73"/>
+      <rect x="250" y="0" width="34" height="110" fill="#3b5590"/>
+      ${[0, 1, 2].map((i) => `<rect x="${30 + i * 90}" y="160" width="60" height="50" rx="6" fill="#ffd84d"/>`).join('')}
+      <rect x="105" y="270" width="90" height="110" rx="6" fill="#1a2747"/>
+      <rect x="20" y="220" width="260" height="36" rx="8" fill="#0c66e4"/><text x="150" y="245" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">MANUFACTURER</text></svg></div>`, 1580, 450, A);
+    life(maker, S[1] + .8, null, 'right');
+    // the technician walks over, finds the fault, repairs it, leaves; comes back after the update
+    const tech = el(`<div class="a">${person({ shirt: '#1f8a8a', pants: '#1e2a44', cap: '#0c66e4', hair: '#3b2a20', skin: '#f2c29b', sc: 1.3 })}</div>`, 1210, 480, A);
+    const away = { opacity: 0, transform: 'translateX(390px)' }, there = { opacity: 1, transform: 'none' };
+    keys(tech, [[S[2] - .1, away], [S[2] + .1, { opacity: 1, transform: 'translateX(390px)' }], [S[2] + 1.0, there],
+                [S[3] + 1.0, there], [S[3] + 1.9, { opacity: 1, transform: 'translateX(390px)' }], [S[3] + 2.1, away],
+                [S[5] - .1, away], [S[5] + .1, { opacity: 1, transform: 'translateX(390px)' }], [S[5] + 1.0, there]]);
+    stride(tech, [[S[2] + .1, S[2] + 1.0], [S[3] + 1.0, S[3] + 1.9], [S[5] + .1, S[5] + 1.0]]);
+    life(el(`<div class="a c" style="font-size:80px">🔍</div>`, 1150, 470, A), S[2] + 1.0, S[2] + 1.9, 'pop');
+    const wrench = el(`<div class="a" style="font-size:80px;transform-origin:20% 80%">🔧</div>`, 1150, 560, A);
+    keys(wrench, [[S[2] + 1.8, { opacity: 0 }], [S[2] + 2.0, { opacity: 1 }], [S[2] + 2.5, { opacity: 1 }], [S[2] + 2.7, { opacity: 0 }],
+                  [S[5] + 1.1, { opacity: 0 }], [S[5] + 1.3, { opacity: 1 }], [S[5] + 3.6, { opacity: 1 }], [S[5] + 3.8, { opacity: 0 }]]);
+    loop(wrench, [{ rotate: '-25deg' }, { rotate: '20deg' }], .3, { direction: 'alternate' });
+    // the warranty, and how much of its period has passed
+    const shield = el(`<div class="a c">${SHIELD(150, 'WARRANTY')}</div>`, 960, 330, A);
+    life(shield, S[3] + .2, null, 'pop');
+    loop(shield, [{ translate: '-50% -50%' }, { translate: '-50% -57%' }], 1.6, { direction: 'alternate' });
+    const W = group(960, 120, A); life(W, S[3] + .6, null, 'down');
+    el(`<div class="a c small" style="font-size:30px;color:#fff">Warranty period</div>`, 0, -48, W);
+    el(`<div class="a c" style="width:760px;height:24px;border-radius:12px;background:rgba(255,255,255,.14);border:2px solid rgba(94,224,138,.7)"></div>`, 0, 0, W);
+    const fill = el(`<div class="a" style="width:760px;height:24px;border-radius:12px;background:#5ee08a;transform-origin:0 50%"></div>`, -380, -12, W);
+    const f0 = S[3] + .6, f1 = S[5] + 5, part = (t) => .62 * (t - f0) / (f1 - f0);
+    keys(fill, [[f0, { transform: 'scaleX(0)' }], [f1, { transform: 'scaleX(.62)' }, 'linear']]);
+    el(`<div class="a c small" style="font-size:24px">Repair</div>`, -380, 40, W);
+    el(`<div class="a c small" style="font-size:24px">Ends</div>`, 380, 40, W);
+    life(el(`<div class="a c" style="width:30px;height:30px;border-radius:50%;background:#ff4d4d;border:4px solid #fff"></div>`, -380 + 760 * part(S[4] + 1.4), 0, W), S[4] + 1.4, null, 'pop');
+    life(el(`<div class="a c tag" style="color:#5ee08a;border-color:#5ee08a">Still under warranty ✓</div>`, 960, 215, A), S[5] + .2, null, 'pop');
+    // a software update arrives, and the same problem comes back
+    const upd = group(1360, 330, A); life(upd, S[4] + .2, S[4] + 1.6, 'right');
+    el(`<div class="a c tag" style="background:#0c66e4;border-color:#4c9aff">⬇ Software update</div>`, 0, 0, upd);
+    const bar = el(`<div class="a" style="width:260px;height:10px;border-radius:5px;background:#5ee08a;transform-origin:0 50%"></div>`, -130, 40, upd);
+    keys(bar, [[S[4] + .4, { transform: 'scaleX(0)' }], [S[4] + 1.3, { transform: 'scaleX(1)' }, 'linear']]);
+    // StillFixed brings that idea to work
+    const logo = group(960, 400);
+    el(`<div class="a c">${LOGO(230)}</div>`, 0, -40, logo);
+    el(`<div class="a c big" style="font-size:110px">StillFixed</div>`, 0, 190, logo);
+    keys(logo, [[S[6], { opacity: 0, transform: 'scale(.5)' }, BACK], [S[6] + .6, { opacity: 1, transform: 'none' }],
+                [S[7] - .3, { opacity: 1, transform: 'none' }], [S[7] + .3, { opacity: 0, transform: 'scale(.9)' }]]);
+    // an app for Jira: the real Jira screen (Jira logo included) on a laptop
+    const lap = group(960, 450);
+    el(`<div class="a c" style="width:1120px;padding:22px 22px 26px;background:#1e2433;border-radius:26px 26px 8px 8px;box-shadow:0 30px 80px rgba(0,0,0,.6)">
+          <img src="out/art/jira-full.png" style="width:1076px;display:block;border-radius:6px"></div>`, 0, 0, lap);
+    el(`<div class="a c" style="width:1300px;height:34px;background:linear-gradient(#c9d0dc,#8f98aa);border-radius:4px 4px 30px 30px"></div>`, 0, 318, lap);
+    keys(lap, [[S[7], { opacity: 0, transform: 'translateY(80px) scale(.9)' }, OUT], [S[7] + .7, { opacity: 1, transform: 'none' }],
+               [S[8] - .2, { opacity: 1, transform: 'none' }], [S[8] + .6, { opacity: 1, transform: 'translate(-430px, 20px) scale(.55)' }, OUT],
+               [S[9] - .3, { opacity: 1, transform: 'translate(-430px, 20px) scale(.55)' }], [S[9] + .2, { opacity: 0, transform: 'translate(-430px, 20px) scale(.5)' }]]);
+    life(el(`<div class="a c" style="display:flex;align-items:center;gap:22px;background:#fff;border-radius:22px;padding:12px 30px 12px 16px;box-shadow:0 16px 40px rgba(0,0,0,.4)"><img src="out/art/jira-logo.png" style="height:78px"><span style="font:600 34px 'Segoe UI';color:#44546f">by Atlassian</span></div>`, 960, 72), S[7] + .5, S[8], 'down');
+    // tickets, then a warranty on each
+    const T3 = [['ITS-6313', 'VPN drops every afternoon'], ['ITS-6314', 'Printer offline on floor 2'], ['ITS-6315', "Can't open payroll app"]];
+    T3.forEach(([k, t], i) => {
+      const g = group(1330 + (i - 1) * 40, 300 + i * 215);
+      life(el(`<div class="a c">${ticket(k, t, 'Done')}</div>`, 0, 0, g), S[8] + .3 + i * .35, null, 'right');
+      keys(g, [[S[9], { transform: 'none' }], [S[9] + .7, { transform: `translate(${-370 + (1 - i) * 40}px, 0)` }, OUT]]);
+      life(el(`<div class="a c">${SHIELD(110)}</div>`, 250, -40, g), S[9] + .6 + i * .45, null, 'pop');
+    });
+    life(el(`<div class="a c tag">Tickets</div>`, 1330, 90), S[8] + .3, S[9], 'down');
+    life(el(`<div class="a c mid g">Every fixed ticket gets a warranty</div>`, 960, 110), S[9] + .4, null, 'down');
+  },
+
+  // 3. The problem: invisible failures, failure demand, AI agents.
+  3() {
+    blobs('#2a2f7a', '#5a1f4f', '#8f4ad8');
+    const A = group();
+    keys(A, [[S[3] - .4, { opacity: 1, filter: 'blur(0px)' }], [S[3] + .3, { opacity: .18, filter: 'blur(4px)' }],
+             [S[4] - .3, { opacity: .18, filter: 'blur(4px)' }], [S[4], { opacity: 0, filter: 'blur(6px)' }]]);
+    life(el(`<div class="a c">${ticket('ITS-6313', 'VPN drops every afternoon', 'Closed', '', 'background:#dfe1e6;color:#44546f')}</div>`, 480, 380, A), S[0] + .3, null, 'left');
+    life(el(`<div class="a c" style="font-size:90px">🔒</div>`, 720, 300, A), S[1], null, 'pop');
+    const p1 = el(`<div class="a">${person({ shirt: '#8f4ad8', skin: '#c98d62', hair: '#1b1b1b' })}</div>`, 900, 500, A);
+    keys(p1, [[S[1], { opacity: 0 }], [S[1] + .4, { opacity: 1 }], [S[2] + 1.6, { opacity: 1 }], [S[2] + 1.8, { opacity: 0 }]]);
+    const p2 = el(`<div class="a">${person({ shirt: '#8f4ad8', skin: '#c98d62', hair: '#1b1b1b', pose: 'shrug' })}</div>`, 900, 500, A);
+    keys(p2, [[S[2] + 1.6, { opacity: 0 }], [S[2] + 1.8, { opacity: 1 }]]);
+    life(el(`<div class="a c" style="font-size:80px">❓</div>`, 1060, 440, A), S[1] + .6, S[2] + 1.6, 'pop');
+    life(el(`<div class="a c">${ticket('ITS-6420', 'VPN drops again??', 'New', '', 'background:#e9f2ff;color:#0c66e4')}</div>`, 1440, 380, A), S[2] + .2, null, 'right');
+    life(el(`<div class="a c mid" style="color:#c9d3ea">…or just live with it</div>`, 1440, 640, A), S[2] + 1.8, null, 'up');
+    life(el(`<div class="a c"><svg width="300" height="200" viewBox="0 0 300 200"><path d="M10 100 Q150 -20 290 100 Q150 220 10 100Z" fill="none" stroke="#fff" stroke-width="14"/>
+      <circle cx="150" cy="100" r="40" fill="#fff"/><path d="M40 190 L260 10" stroke="#ff6b6b" stroke-width="18" stroke-linecap="round"/></svg></div>`, 960, 420), S[3], S[4], 'pop');
+    life(el(`<div class="a c big">Invisible</div>`, 960, 660), S[3] + .3, S[4], 'up');
+    // reports look great
+    const dash = el(`<div class="a c card" style="width:900px;height:520px;padding:36px 44px;background:rgba(10,19,48,.6)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font:700 40px 'Segoe UI'">Team report</div>
+      <div class="tag" style="background:#1f8a4c;border-color:#5ee08a">All closed ✓</div></div>
+      <div style="display:flex;align-items:flex-end;gap:34px;height:330px;margin-top:40px">${[40, 55, 62, 74, 86, 97].map((h) =>
+        `<div class="bar" style="flex:1;height:${h}%;border-radius:10px 10px 0 0;background:linear-gradient(#5ee08a,#1f8a4c);transform-origin:bottom"></div>`).join('')}</div></div>`, 960, 460);
+    life(dash, S[4], S[5], 'up');
+    dash.querySelectorAll('.bar').forEach((b, i) => keys(b, [[S[4] + .3 + i * .15, { transform: 'scaleY(0)' }, OUT], [S[4] + 1 + i * .15, { transform: 'scaleY(1)' }]]));
+    life(el(`<div class="a c" style="font-size:110px">🎉</div>`, 1480, 200), S[4] + 1.6, S[5], 'pop');
+    // failure demand: the loop
+    const L = group(960, 500);
+    keys(L, [[S[5], { opacity: 0, transform: 'scale(.7)' }, BACK], [S[5] + .7, { opacity: 1, transform: 'none' }],
+             [S[7] - .4, { opacity: 1, transform: 'none' }], [S[7], { opacity: 0, transform: 'scale(.8)' }]]);
+    const arc = (a0, a1) => `M ${230 * Math.cos(a0 * Math.PI / 180)} ${230 * Math.sin(a0 * Math.PI / 180)} A 230 230 0 0 1 ${230 * Math.cos(a1 * Math.PI / 180)} ${230 * Math.sin(a1 * Math.PI / 180)}`;
+    const ring = el(`<div class="a c"><svg width="560" height="560" viewBox="-280 -280 560 560">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#ffd84d"/></marker></defs>
+      ${[0, 1, 2, 3].map((i) => `<path d="${arc(i * 90 - 62, i * 90 - 28)}" stroke="#ffd84d" stroke-width="12" fill="none" marker-end="url(#ah)"/>`).join('')}</svg></div>`, 0, 0, L);
+    [['Ticket', '#4c9aff', -90], ['Fixed?', '#5ee08a', 0], ['Closed', '#c9d3ea', 90], ['Breaks again', '#ff6b6b', 180]].forEach(([t, c, deg], i) => {
+      const x = 230 * Math.cos(deg * Math.PI / 180), y = 230 * Math.sin(deg * Math.PI / 180);
+      life(el(`<div class="a c tag" style="background:${c};border-color:#fff;color:#0a1330;font-size:34px">${t}</div>`, x, y, L), S[5] + .5 + i * .35, null, 'pop');
+    });
+    life(el(`<div class="a c big y">Failure demand</div>`, 960, 110), S[5] + .3, S[7], 'down');
+    // AI agents close tickets on their own: a robot stamping tickets on a conveyor
+    const R = group();
+    keys(R, [[S[7], { opacity: 0, filter: 'blur(0px)' }], [S[7] + .5, { opacity: 1, filter: 'blur(0px)' }],
+             [S[8], { opacity: 1, filter: 'blur(0px)' }], [S[8] + .5, { opacity: .35, filter: 'blur(3px)' }]]);
+    el(`<div class="a"><svg width="300" height="420" viewBox="0 0 300 420">
+      <line x1="150" y1="10" x2="150" y2="50" stroke="#c9d3e3" stroke-width="8"/><circle cx="150" cy="12" r="12" fill="#ffd84d"/>
+      <rect x="60" y="50" width="180" height="130" rx="34" fill="#c9d3e3"/><rect x="82" y="78" width="136" height="72" rx="24" fill="#1e2a44"/>
+      <circle cx="118" cy="114" r="14" fill="#4cf0ff"/><circle cx="182" cy="114" r="14" fill="#4cf0ff"/>
+      <rect x="70" y="196" width="160" height="150" rx="30" fill="#aab6d3"/><rect x="110" y="226" width="80" height="50" rx="10" fill="#4c9aff"/>
+      <rect x="24" y="210" width="34" height="110" rx="17" fill="#aab6d3"/><rect x="242" y="210" width="34" height="110" rx="17" fill="#aab6d3"/></svg></div>`, 810, 200, R);
+    // the stamp: a piston under the robot that hits each ticket as it passes
+    const piston = el(`<div class="a" style="width:160px"><div style="margin:0 auto;width:26px;height:70px;background:#8f98aa"></div>
+      <div class="stamp red sm" style="rotate:0deg;font-size:24px;text-align:center">CLOSED</div></div>`, 880, 540, R);
+    loop(piston, [{ transform: 'translateY(0)' }, { transform: 'translateY(46px)' }], .55 / 2, { direction: 'alternate' });
+    el(`<div class="a" style="width:1920px;height:22px;border-radius:11px;background:#3a4a78"></div>`, 0, 760, R);
+    const belt = group(0, 0, R);
+    const jobs = ['Reset password', 'Laptop slow', 'VPN drops', 'Disk full', 'App crash', 'No sound', 'Email bounce', 'Printer jam'];
+    const v = 250 / .55;  // belt speed, px per second: one ticket per stamp stroke
+    for (let i = 0; i < 24; i++) {
+      const x0 = 850 - 40 - 250 * i;  // left edge at line 7; passes the stamp (x 850) after (40 + 250 i) / v s
+      const g = el(`<div class="a"><div class="ticket sm" style="width:220px"><div class="t" style="font-size:20px;margin:0">${jobs[i % 8]}</div></div>
+        <div class="stamp sm red" style="position:absolute;left:50px;top:40px">Closed</div></div>`, x0, 690, belt);
+      const at = S[7] + (40 + 250 * i) / v;
+      keys(g.lastChild, [[at - .01, { opacity: 0 }], [at, { opacity: 1 }]]);
+    }
+    keys(belt, [[S[7], { transform: 'none' }], [D, { transform: `translateX(${v * (D - S[7])}px)` }, 'linear']]);
+    life(el(`<div class="a c tag" style="font-size:38px">AI agents close tickets on their own</div>`, 960, 120), S[7] + .3, S[8], 'down');
+    // who checks?
+    const mag = el(`<div class="a c"><svg width="300" height="300" viewBox="0 0 300 300"><circle cx="120" cy="120" r="90" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="18"/>
+      <line x1="186" y1="186" x2="280" y2="280" stroke="#fff" stroke-width="30" stroke-linecap="round"/><text x="120" y="160" text-anchor="middle" font-size="120" font-weight="900" fill="#ffd84d">?</text></svg></div>`, 1240, 600);
+    keys(mag, [[S[8], { opacity: 0, transform: 'scale(.4)' }, BACK], [S[8] + .5, { opacity: 1, transform: 'none' }], [S[8] + 3, { opacity: 1, transform: 'translate(-300px, -20px)' }, 'ease-in-out']]);
+    life(el(`<div class="a c big y">Who checks?</div>`, 960, 250), S[8] + .4, null, 'up');
+  },
+
+  // 4. Real damage, with the real article passages.
+  4() {
+    blobs('#5a1f3d', '#2a1f6a', '#d63b3b');
+    life(el(`<div class="a c"><svg width="260" height="230" viewBox="0 0 260 230"><path d="M130 10 L250 220 H10Z" fill="#ffd84d" stroke="#0a1330" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="118" y="70" width="24" height="90" rx="12" fill="#0a1330"/><circle cx="130" cy="190" r="15" fill="#0a1330"/></svg></div>`, 960, 380), S[0], S[1], 'pop');
+    ['🖥️', '💻', '📮'].forEach((ic, i) => life(el(`<div class="a c" style="font-size:90px">${ic}</div>`, 760 + i * 200, 680), S[0] + .5 + i * .25, S[1], 'up'));
+    const panel = (x, y, w, url, img, title, a, b, credit) => {
+      const g = group(x, y);
+      el(`<div class="a c" style="display:flex;flex-direction:column;gap:12px">${browser(url, img, w, title)}<div class="credit">${credit}</div></div>`, 0, 0, g);
+      life(g, a, b, 'right', 'left', .7, .5); return g;
+    };
+    const WIKI = 'Source: Wikipedia, CC BY-SA 4.0';
+    // Log4j, December 2021
+    const srv = group(400, 500); life(srv, S[1], S[4], 'left');
+    el(`<div class="a c"><svg width="360" height="520" viewBox="0 0 360 520">${[0, 1, 2, 3, 4].map((i) => `
+      <rect x="20" y="${20 + i * 98}" width="320" height="84" rx="12" fill="#26407a" stroke="#3b5590" stroke-width="3"/>
+      <circle cx="56" cy="${62 + i * 98}" r="9" fill="${i === 2 ? '#ff6b6b' : '#5ee08a'}"/><rect x="90" y="${54 + i * 98}" width="210" height="16" rx="8" fill="#3b5590"/>`).join('')}</svg></div>`, 0, 0, srv);
+    const bug = el(`<div class="a c"><svg width="130" height="130" viewBox="0 0 130 130"><g stroke="#ff6b6b" stroke-width="8" stroke-linecap="round">
+      <line x1="30" y1="50" x2="6" y2="36"/><line x1="30" y1="70" x2="4" y2="70"/><line x1="30" y1="90" x2="6" y2="104"/><line x1="100" y1="50" x2="124" y2="36"/><line x1="100" y1="70" x2="126" y2="70"/><line x1="100" y1="90" x2="124" y2="104"/></g>
+      <ellipse cx="65" cy="72" rx="38" ry="46" fill="#ff6b6b"/><circle cx="65" cy="26" r="20" fill="#d63b3b"/><line x1="65" y1="36" x2="65" y2="116" stroke="#8a1f1f" stroke-width="5"/></svg></div>`, 40, 20, srv);
+    life(bug, S[1] + .6, null, 'pop');
+    loop(bug, [{ translate: '-50% -50%' }, { translate: '-30% -64%' }, { translate: '-66% -40%' }], 1.4, { direction: 'alternate' });
+    life(el(`<div class="a c big y" style="font-size:80px">December 2021</div>`, 400, 150), S[1] + .2, S[4], 'down');
+    life(el(`<div class="a c tag">Software on millions of servers</div>`, 400, 830), S[1] + 4.5, S[4], 'up');
+    panel(1310, 440, 1040, 'en.wikipedia.org/wiki/Log4Shell', 'log4j-severe.png', 'Log4Shell', S[1] + 2.6, S[3], WIKI);
+    life(el(`<div class="a c" style="width:200px;height:70px;border-radius:35px;background:#f2c29b;rotate:-25deg;box-shadow:0 8px 20px rgba(0,0,0,.4)">
+      <div style="position:absolute;left:62px;top:8px;width:76px;height:54px;border-radius:10px;background:#e0a97a"></div></div>`, 400, 500), S[2], S[4], 'slam');
+    panel(1310, 460, 980, 'nvd.nist.gov/vuln/detail/CVE-2021-45046', 'log4j-nvd.png', 'log4j-nvd-title.png', S[3], S[4] + .2,
+          'Source: US National Vulnerability Database');
+    // three fixes in eight days
+    const tl = group(960, 460); life(tl, S[4], S[5], 'up');
+    el(`<div class="a" style="width:1280px;height:12px;border-radius:6px;background:#3b5590"></div>`, -640, -6, tl);
+    ['2.15.0', '2.16.0', '2.17.0'].forEach((v, i) => {
+      const x = -520 + i * 520;
+      life(el(`<div class="a c" style="width:46px;height:46px;border-radius:50%;background:${i < 2 ? '#ff6b6b' : '#5ee08a'};border:6px solid #fff"></div>`, x, 0, tl), S[4] + .3 + i * .7, null, 'pop');
+      life(el(`<div class="a c mid">Fix ${i + 1}</div>`, x, -100, tl), S[4] + .4 + i * .7, null, 'down');
+      life(el(`<div class="a c small">version ${v}</div>`, x, 80, tl), S[4] + .5 + i * .7, null, 'up');
+      if (i < 2) life(el(`<div class="a c stamp red sm" style="font-size:26px">Not enough</div>`, x, 160, tl), S[4] + 1 + i * .7, null, 'slam');
+    });
+    life(el(`<div class="a c big y" style="font-size:84px">3 fixes in 8 days</div>`, 0, -280, tl), S[4] + 2.2, null, 'down');
+    life(el(`<div class="a c tag" style="background:#d63b3b;border-color:#ff9f9f">⚠ Attackers already using the flaw</div>`, 0, 280, tl), S[4] + 3.0, null, 'up');
+    // Spectre, 2018
+    const chip = group(400, 480); life(chip, S[5], S[6], 'left');
+    el(`<div class="a c"><svg width="380" height="380" viewBox="0 0 380 380">${[0, 1, 2, 3, 4, 5].map((i) => `
+      <rect x="${70 + i * 44}" y="10" width="18" height="50" rx="6" fill="#aab6d3"/><rect x="${70 + i * 44}" y="320" width="18" height="50" rx="6" fill="#aab6d3"/>
+      <rect x="10" y="${70 + i * 44}" width="50" height="18" rx="6" fill="#aab6d3"/><rect x="320" y="${70 + i * 44}" width="50" height="18" rx="6" fill="#aab6d3"/>`).join('')}
+      <rect x="50" y="50" width="280" height="280" rx="30" fill="#26407a" stroke="#4c9aff" stroke-width="6"/><rect x="110" y="110" width="160" height="160" rx="18" fill="#1a2747"/></svg></div>`, 0, 0, chip);
+    const rb = el(`<div class="a c"><svg width="150" height="150" viewBox="0 0 150 150"><path d="M118 75 A43 43 0 1 1 100 40" stroke="#ff6b6b" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <path d="M86 14 L118 36 L90 60Z" fill="#ff6b6b"/></svg></div>`, 0, 0, chip);
+    life(rb, S[5] + 1, null, 'pop');
+    loop(rb, [{ rotate: '0deg' }, { rotate: '360deg' }], 1.2, { easing: 'linear' });
+    life(el(`<div class="a c big y" style="font-size:90px">2018</div>`, 400, 150), S[5] + .2, S[6], 'down');
+    life(el(`<div class="a c tag">The fix made computers restart</div>`, 400, 830), S[5] + 4.5, S[6], 'up');
+    panel(1310, 440, 1040, 'en.wikipedia.org/wiki/Spectre_(security_vulnerability)', 'spectre.png', 'Spectre (security vulnerability)', S[5] + 2.6, S[6], WIKI);
+    // Post Office, UK: branches report the same error to a helpline
+    const shops = group(960, 500);
+    keys(shops, [[S[6], { opacity: 0, transform: 'translateY(60px)' }, OUT], [S[6] + .6, { opacity: 1, transform: 'none' }],
+                 [S[8] - .4, { opacity: 1, transform: 'none' }], [S[8], { opacity: 0, transform: 'translateX(-200px)' }]]);
+    for (let i = 0; i < 6; i++) {
+      const x = -650 + i * 260;
+      const s = el(`<div class="a c"><svg width="190" height="200" viewBox="0 0 190 200"><path d="M10 70 L95 20 L180 70 V200 H10Z" fill="#c23b3b"/>
+        <rect x="20" y="78" width="150" height="34" rx="6" fill="#ffd84d"/><text x="95" y="103" text-anchor="middle" font-size="22" font-weight="900" fill="#7a1f1f">POST OFFICE</text>
+        <rect x="70" y="130" width="50" height="70" fill="#4a1414"/><rect x="24" y="130" width="34" height="34" fill="#bfe3ff"/><rect x="132" y="130" width="34" height="34" fill="#bfe3ff"/></svg></div>`, x, 130, shops);
+      const bang = el(`<div class="a c tag" style="background:#d63b3b;border-color:#fff;font-size:24px;padding:6px 14px">Same error</div>`, x, -10, shops);
+      life(bang, S[6] + 1.2 + i * .35, null, 'pop');
+      keys(s, [[S[7], { opacity: 1 }], [S[7] + .6, { opacity: i === 2 ? 1 : .25 }]]);
+    }
+    const phone = el(`<div class="a c" style="font-size:110px">☎️</div>`, -80, -250, shops);
+    life(phone, S[6] + 2.2, null, 'pop');
+    loop(phone, [{ rotate: '-12deg' }, { rotate: '12deg' }], .18, { direction: 'alternate' });
+    life(el(`<div class="a c tag">Helpline</div>`, 100, -250, shops), S[6] + 2.4, null, 'pop');
+    life(el(`<div class="a c big y" style="font-size:80px">United Kingdom</div>`, 960, 100), S[6] + .2, S[8], 'down');
+    // the article, then pan down to "imprisonments"
+    const po = group(960, 470); life(po, S[8], S[10], 'right', 'left', .7, .5);
+    el(`<div class="a c" style="display:flex;flex-direction:column;gap:12px">${browser('en.wikipedia.org/wiki/British_Post_Office_scandal', 'postoffice.png', 1280, 'British Post Office scandal', 680)}<div class="credit">${WIKI}</div></div>`, 0, 0, po);
+    const shot = po.querySelector('.shot'), wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative'; shot.replaceWith(wrap); wrap.appendChild(shot);
+    // shortcut: mask box placed for the current capture (1904 px wide at 2x); re-place it if the capture changes
+    el(`<div class="a" style="background:#fff;width:${1260 * 530 / 1904}px;height:400px"></div>`, 1260 * 1374 / 1904, 1260 * 1010 / 1904, wrap);
+    keys(wrap, [[S[9] - .3, { transform: 'none' }], [S[9] + 1.2, { transform: 'translateY(-230px)' }, 'ease-in-out']]);
+    // research: 15-24% of fixes wrong
+    const grid = group(520, 470); life(grid, S[10], S[11], 'left');
+    for (let i = 0; i < 100; i++) {
+      const d = el(`<div class="a c" style="width:50px;height:50px;border-radius:10px;background:#3b5590"></div>`, (i % 10) * 64 - 290, Math.floor(i / 10) * 64 - 290, grid);
+      const order = (i * 37) % 100;
+      if (order < 24) keys(d, [[S[10] + 1 + order * .09, { background: '#3b5590', transform: 'none' }],
+                               [S[10] + 1.2 + order * .09, { background: order < 15 ? '#ff6b6b' : '#ffaaaa', transform: 'scale(1.15)' }, BACK],
+                               [S[10] + 1.4 + order * .09, { background: order < 15 ? '#ff6b6b' : '#ffaaaa', transform: 'none' }]]);
+    }
+    life(el(`<div class="a c big r" style="font-size:170px">15–24%</div>`, 1360, 340), S[10] + 1.2, S[11], 'pop');
+    life(el(`<div class="a c mid">of bug fixes were themselves wrong</div>`, 1360, 500), S[10] + 2, S[11], 'up');
+    life(el(`<div class="a c credit" style="font-size:28px">Yin et al., “How do fixes become bugs?”, FSE 2011</div>`, 1360, 590), S[10] + 2.6, S[11], 'up');
+    // closed is not fixed
+    life(el(`<div class="a c big" style="font-size:130px">Closed <span class="r">≠</span> Fixed</div>`, 960, 280), S[11] + .2, null, 'pop');
+    const last = group(960, 600); life(last, S[11] + .8, null, 'up');
+    el(`<div class="a c">${ticket('ITS-6313', 'VPN drops every afternoon', 'Done')}</div>`, 0, 0, last);
+    life(el(`<div class="a c stamp red" style="font-size:52px">Came back</div>`, 190, 95, last), S[11] + 1.8, null, 'slam');
+  },
+
+  // 7. Rovo: the full chat panel on the right, held on finished states; the point on the left.
+  7() {
+    blobs('#1d3b8f', '#3c1f73', '#8f4ad8');
+    life(el(`<div class="a tag" style="font-size:30px">Ask the StillFixed agent in Rovo</div>`, 60, 50), 0, null, 'down');
+    const W = 545, H = 1015, X = 1920 - W - 90, Y = 32;
+    el(`<div class="a" style="width:${W + 24}px;height:${H + 24}px;border-radius:26px;background:#fff;box-shadow:0 30px 90px rgba(0,0,0,.6)"></div>`, X - 12, Y - 12);
+    [['rovo-4.png', 0], ['rovo-24.png', S[1] + .6], ['rovo-95.png', S[2] + 3.2]].forEach(([img, a]) =>
+      life(el(`<img class="a" src="out/art/${img}" style="width:${W}px;height:${H}px;border-radius:16px">`, X, Y), a, null, 'fade', 'fade', .6));
+    life(el(`<div class="a c big" style="font-size:90px">Just ask</div>`, 640, 190), S[0], null, 'down');
+    life(el(`<div class="a c" style="background:#fff;color:#172b4d;font:700 46px 'Segoe UI';padding:26px 40px;border-radius:40px 40px 8px 40px;box-shadow:0 20px 60px rgba(0,0,0,.4);white-space:nowrap">What is stuck right now?</div>`, 640, 330), S[0] + .4, null, 'pop');
+    [['📊', "Answers only from StillFixed's data", S[2]], ['🔐', "Shows only what you're allowed to see", S[2] + 1.6],
+     ['🛡️', 'Never changes anything', S[2] + 3.4]].forEach(([ic, t, a], i) =>
+      life(el(`<div class="a card" style="width:1040px;height:104px;display:flex;align-items:center;gap:26px;padding:0 30px">
+        <span style="font-size:52px">${ic}</span><span style="font:600 38px 'Segoe UI'">${t}</span></div>`, 120, 470 + i * 130), a, null, 'left'));
+  },
+
+  // 8. Forge, the end card, then the GitHub link on its own.
+  8() {
+    blobs('#1f4fc4', '#127a72', '#7b3fd0');
+    const A = group(960, 440); keys(A, [[S[2] - .5, { opacity: 1 }], [S[2], { opacity: 0 }]]);
+    life(el(`<div class="a c"><svg width="620" height="360" viewBox="0 0 620 360"><path d="M150 330 Q40 330 40 240 Q40 160 130 150 Q150 50 270 50 Q370 50 410 130 Q440 110 480 120 Q580 140 580 240 Q580 330 480 330Z"
+      fill="rgba(76,154,255,.22)" stroke="#4c9aff" stroke-width="8"/></svg></div>`, 0, -20, A), S[0], null, 'pop');
+    life(el(`<div class="a c">${SHIELD(150, '', '#5ee08a', '#1f8a4c')}</div>`, 0, -10, A), S[1], null, 'pop');
+    life(el(`<div class="a c big" style="font-size:84px">Built on Atlassian Forge</div>`, 0, -320, A), S[0] + .2, null, 'down');
+    life(el(`<div class="a c mid g">Your data never leaves Atlassian</div>`, 0, 250, A), S[1], null, 'up');
+    const tail = S[3] + T.d[3] + 1.0;  // the end card leaves, then the link stays on its own
+    const E = group(960, 420);
+    keys(E, [[S[2], { opacity: 0, transform: 'scale(.8)' }, BACK], [S[2] + .6, { opacity: 1, transform: 'none' }],
+             [tail - .5, { opacity: 1, transform: 'none' }], [tail, { opacity: 0, transform: 'scale(.96)' }]]);
+    el(`<div class="a c">${LOGO(200)}</div>`, 0, -170, E);
+    el(`<div class="a c big" style="font-size:140px">StillFixed</div>`, 0, 60, E);
+    life(el(`<div class="a c mid g" style="font-size:60px">Every fix comes with a warranty</div>`, 0, 200, E), S[3], null, 'up');
+    life(el(`<div class="a c small">Atlassian Codegeist 2026</div>`, 0, 290, E), S[3] + .6, null, 'up');
+    // behind the end card and the link: tickets drift up both sides and get stamped fixed (calls back the opening)
+    const amb = group(); keys(amb, [[S[2], { opacity: 0 }], [S[2] + 1, { opacity: .6 }]]);
+    const nm = ['Wi-Fi down', 'Printer jam', 'Login fails', 'App crash', 'Slow laptop', 'Email stuck', 'VPN drops', 'Disk full'];
+    for (let i = 0; i < 20; i++) {
+      const t0 = S[2] - 3 + i * .9, g = group([160, 1760][i % 2] + (i % 3) * 30 - 30, 1180, amb);
+      const tk = el(`<div class="a c">${ticket('', nm[i % 8], '', 'sm')}</div>`, 0, 0, g); tk.firstChild.style.width = '210px';
+      life(el(`<div class="a c stamp sm green">Fixed ✓</div>`, 40, 26, g), t0 + 4 + (i % 3) * .4, null, 'slam');
+      keys(g, [[t0, { transform: 'none' }], [t0 + 11, { transform: 'translateY(-1450px)' }, 'linear']]);
+    }
+    const halo = el(`<div class="a c" style="opacity:0">${SHIELD(620, '', '#4c9aff', '#0c66e4')}</div>`, 960, 500);
+    keys(halo, [[tail, { opacity: 0 }], [tail + .8, { opacity: .12 }]]);
+    loop(halo.firstElementChild, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }], 2.4, { direction: 'alternate' });
+    const gh = group(960, 480); life(gh, tail + .3, null, 'up');
+    el(`<div class="a c small" style="font-size:40px">Code and setup guide</div>`, 0, -110, gh);
+    const pill = el(`<div class="a c big" style="font-size:78px;padding:22px 56px;border-radius:999px;background:rgba(10,20,50,.55);
+      border:3px solid rgba(120,180,255,.7);box-shadow:0 0 40px rgba(76,154,255,.45)">github.com/PRushi00/stillfixed</div>`, 0, 10, gh);
+    loop(pill, [{ boxShadow: '0 0 30px rgba(76,154,255,.35)' }, { boxShadow: '0 0 70px rgba(76,154,255,.8)' }], 1.6, { direction: 'alternate' });
+  },
+};
+SCENES[scene]();
+document.getAnimations().forEach((a) => a.pause());
+window.__seek = (t) => document.getAnimations().forEach((a) => { a.currentTime = t * 1000; });
+window.__ready = true;
+</script></body></html>

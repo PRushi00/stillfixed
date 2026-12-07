@@ -56,3 +56,10 @@ notes/rules-raw.txt
 
 # Devpost draft with coaching notes: local only, pasted into Devpost by hand
 notes/devpost.md
+
+# Demo video: recordings, renders and the browser sign-in (cookies) stay local
+demo/out/
+demo/.auth/
+demo/voice/
+demo/.venv/
+demo/models/
