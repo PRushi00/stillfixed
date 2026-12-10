@@ -87,4 +87,6 @@ ends (3 Feb 2027). After that: revoke the Forge token and delete the FORGE_ user
 - Developer space: rushi-dev
 
 ## Closure
-The project stays open until the user says exactly: "Okay, the project is over."
+CLOSED 9 Dec 2026: the user said "Okay, the project is over." Nothing is left to build. Keep
+production, the install link, the repo, JUDGES.md and the YouTube video unchanged until judging
+ends (3 Feb 2027).
